@@ -223,7 +223,7 @@ body.cv-modal-open{overflow:hidden}.content.cv-modal-open{overflow:hidden}
 #workplace .workplace-banner p{max-width:460px;margin:0;color:rgba(255,255,255,.86);font-size:clamp(14px,1.5vw,17px);line-height:1.6}
 #workplace .workplace-grid{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:36px clamp(18px,6.5vw,82px) 36px;border-radius:14px 14px 0 0;background:var(--cream)}
 #workplace .workplace-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 10px 28px rgba(20,40,30,.06)}
-#workplace .workplace-card-image,#workplace .workplace-gallery{position:relative;height:clamp(120px,10vw,150px);overflow:hidden;background:#eeeae1}
+#workplace .workplace-card-image,#workplace .workplace-gallery{position:relative;height:clamp(120px,10vw,150px);overflow:hidden;border:1px solid rgba(231,221,199,.62);background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 28%,transparent 52%),linear-gradient(155deg,rgba(89,75,52,.24),rgba(16,25,20,.14)),rgba(57,50,37,.82);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -2px 6px rgba(0,0,0,.24)}
 #workplace .workplace-card-image>img{display:block;width:100%;height:100%;object-fit:contain;padding:16px;transition:transform .28s ease}
 #workplace .workplace-card-copy{padding:14px 15px 18px}
 #workplace .workplace-card-copy>.eyebrow{font-size:8px;letter-spacing:.16em}
@@ -465,4 +465,40 @@ body.cv-modal-open{overflow:hidden}.content.cv-modal-open{overflow:hidden}
         border-color:rgba(241,196,158,.72);
         box-shadow:inset 4px 0 #f1c49e,inset 0 1px rgba(255,255,255,.18),0 8px 20px rgba(0,0,0,.16);
     }
+}
+.inquiry-fields input[name="full_name"]{text-transform:capitalize}
+#home .home-tech-bubbles{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#home .hero{position:relative;z-index:1;pointer-events:none}
+#home .hero>*{pointer-events:auto}
+#home .hero-main{pointer-events:none}
+#home .hero-bottom .button{pointer-events:auto}
+.home-tech-cluster{position:absolute;top:0;left:0;z-index:1;display:block;padding:0;border:2px solid rgba(255,255,255,.55);border-radius:50%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.42),rgba(255,255,255,.1) 32%,rgba(193,122,75,.08) 66%,rgba(20,40,30,.22));box-shadow:inset -18px -24px 44px rgba(20,40,30,.18),0 20px 52px rgba(20,40,30,.18);backdrop-filter:blur(8px) saturate(145%);-webkit-backdrop-filter:blur(8px) saturate(145%);cursor:pointer;pointer-events:auto;will-change:transform}
+.home-tech-cluster:after{position:absolute;top:9%;left:16%;width:24%;height:11%;border-radius:50%;background:rgba(255,255,255,.72);content:"";filter:blur(2px);transform:rotate(-28deg);pointer-events:none}
+.home-tech-cluster:focus-visible{outline:3px solid #d9874e;outline-offset:4px}
+.home-tech-cluster.is-popping{animation:home-tech-cluster-pop .36s ease-out forwards;pointer-events:none}
+.home-tech-bubble{position:absolute;top:0;left:0;z-index:2;display:grid;place-items:center;overflow:visible;padding:0;border:1px solid rgba(255,255,255,.72);border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.78),rgba(255,255,255,.34) 30%,rgba(193,122,75,.16) 66%,rgba(20,40,30,.12));box-shadow:inset -5px -7px 12px rgba(20,40,30,.14),0 8px 24px rgba(20,40,30,.12);backdrop-filter:blur(4px) saturate(135%);-webkit-backdrop-filter:blur(4px) saturate(135%);color:var(--ink);cursor:pointer;font:inherit;pointer-events:auto;will-change:transform}
+.home-tech-bubble.is-packed{pointer-events:none}
+.home-tech-bubble[hidden]{display:none}
+.home-tech-bubble:hover,.home-tech-bubble:focus-visible{z-index:5}
+.home-tech-bubble:focus-visible{outline:3px solid #d9874e;outline-offset:3px}
+.home-tech-bubble:after{position:absolute;top:12%;left:18%;width:26%;height:14%;border-radius:50%;background:rgba(255,255,255,.72);content:"";filter:blur(1px);transform:rotate(-28deg);pointer-events:none}
+.home-tech-bubble img{display:block;width:48%;height:48%;object-fit:contain;pointer-events:none}
+.home-tech-bubble-monogram{color:var(--forest);font-size:clamp(11px,1.3vw,16px);font-weight:700;letter-spacing:-.04em}
+.home-tech-tooltip{position:fixed;top:0;left:0;z-index:10000;padding:6px 10px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(20,40,30,.94);box-shadow:0 6px 18px rgba(20,40,30,.24);backdrop-filter:blur(8px);color:#fff;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .16s ease,transform .16s ease,visibility .16s;pointer-events:none}
+.home-tech-tooltip.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+.home-tech-bubble.is-popping{animation:home-tech-bubble-pop .28s ease-out forwards;pointer-events:none}
+.home-tech-bubble.is-spawning{animation:home-tech-bubble-spawn .5s ease-out}
+.home-tech-bubble-particle{position:absolute;z-index:2;width:8px;height:8px;border-radius:50%;background:rgba(193,122,75,.82);box-shadow:0 0 9px rgba(193,122,75,.55);pointer-events:none;animation:home-tech-particle-burst .45s ease-out forwards}
+@keyframes home-tech-cluster-pop{0%{opacity:1}30%{opacity:1;filter:brightness(1.7)}100%{opacity:0;filter:blur(6px)}}
+@keyframes home-tech-bubble-pop{0%{opacity:1;filter:brightness(1)}35%{opacity:1;filter:brightness(1.6)}100%{opacity:0;filter:blur(3px)}}
+@keyframes home-tech-bubble-spawn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+@keyframes home-tech-particle-burst{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(calc(-50% + var(--particle-x)),calc(-50% + var(--particle-y))) scale(.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.home-tech-cluster,.home-tech-bubble{will-change:auto}.home-tech-cluster.is-popping,.home-tech-bubble.is-popping,.home-tech-bubble.is-spawning,.home-tech-bubble-particle{animation:none}}
+
+#home .hero-main>.eyebrow{font-size:10px}
+#home .hero h1{font-size:clamp(60px,7.5vw,120px)}
+#home .hero-description{font-size:clamp(14px,1.35vw,16px)}
+@media(max-width:650px){
+    #home .hero h1{font-size:clamp(48px,12vw,76px)}
+    #home .hero-description{font-size:14px}
 }

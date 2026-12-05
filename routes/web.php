@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ProjectInquiryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,3 +14,11 @@ Route::get('/intro-video', function () {
 
     return response()->file($video, ['Content-Type' => 'video/mp4']);
 })->name('intro-video');
+
+Route::post('/inquiries', [ProjectInquiryController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('inquiries.store');
+
+Route::get('/inquiries/{inquiry}/pdf', [ProjectInquiryController::class, 'download'])
+    ->middleware('signed')
+    ->name('inquiries.download');

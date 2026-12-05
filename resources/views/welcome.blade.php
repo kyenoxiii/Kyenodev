@@ -29,13 +29,15 @@
             </nav>
         </div>
         <div class="side-footer">
-            <a class="side-contact" href="mailto:kylejannsenn@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span>kylejannsenn@gmail.com</span></a>
-            <a class="side-contact" href="https://www.linkedin.com/in/kyenoxiii" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg><span>linkedin.com/in/kyenoxiii</span></a>
+            <a class="side-contact" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=kylejannsenn%40gmail.com" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span>kylejannsenn@gmail.com</span></a>
+            <a class="side-contact" href="https://www.linkedin.com/in/kyle-guillano/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg><span>linkedin.com/in/kyle-guillano</span></a>
         </div>
     </aside>
 
     <main id="top" class="content" tabindex="-1">
         <div id="home" class="view active" role="region" aria-labelledby="hero-heading">
+            <div id="home-tech-bubbles" class="home-tech-bubbles" role="group" aria-label="Technology stack icons"></div>
+            @include('components.chibi-companion')
             <section class="hero content-inner">
                 <div class="hero-top"><span></span><span class="availability">Open to new projects</span></div>
                 <div id="intro-panel" class="video-panel" hidden>
@@ -85,10 +87,10 @@
                 </div>
                 <div class="about-actions">
                     <div class="about-socials" aria-label="Social links">
-                        <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><img src="https://cdn.simpleicons.org/facebook/14281e" alt=""></a>
-                        <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><img src="https://cdn.simpleicons.org/instagram/14281e" alt=""></a>
-                        <a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><img src="https://cdn.simpleicons.org/github/14281e" alt=""></a>
-                        <a class="about-olj" href="https://www.onlinejobs.ph/" target="_blank" rel="noopener noreferrer" aria-label="OnlineJobs.ph">OLJ</a>
+                        <a href="https://www.facebook.com/KyenoXIII/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><img src="https://cdn.simpleicons.org/facebook/14281e" alt=""></a>
+                        <a href="https://www.instagram.com/kyenvii/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><img src="https://cdn.simpleicons.org/instagram/14281e" alt=""></a>
+                        <a href="https://github.com/kyenoxiii" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><img src="https://cdn.simpleicons.org/github/14281e" alt=""></a>
+                        <a class="about-olj" href="https://www.onlinejobs.ph/jobseekers/info/2863010" target="_blank" rel="noopener noreferrer" aria-label="OnlineJobs.ph">OLJ</a>
                     </div>
                     <button class="cv-button" id="cv-preview-button" type="button" aria-haspopup="dialog" aria-controls="cv-modal">CV Preview</button>
                 </div>
@@ -351,13 +353,15 @@
             <span class="eyebrow">Start a conversation</span>
             <h2 id="inquiry-heading">Project inquiry</h2>
             <p class="inquiry-intro">Tell me a little about what you are building, and I’ll get back to you soon.</p>
-            <form id="inquiry-form" action="https://formsubmit.co/kylejannsenn@gmail.com" method="POST">
-                <input type="hidden" name="_subject" value="Portfolio inquiry">
-                <input type="hidden" name="_captcha" value="false">
+            <form id="inquiry-form" action="{{ route('inquiries.store') }}" method="POST">
+                @csrf
+                <input type="hidden" name="submission_token" value="{{ \Illuminate\Support\Str::uuid() }}">
                 <input type="text" name="_honey" class="inquiry-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="inquiry-fields">
                     <label>Full Name <input type="text" name="full_name" autocomplete="name" required></label>
                     <label>Email Address <input type="email" name="email" autocomplete="email" required></label>
+                    <label>Contact Number <input type="tel" name="contact_number" autocomplete="tel" placeholder="Optional"></label>
+                    <label>Company <input type="text" name="company" autocomplete="organization" placeholder="Optional"></label>
                     <label>Inquiry Type
                         <select name="inquiry_type" required>
                             <option value="Quote Request">Quote Request</option>
@@ -365,7 +369,7 @@
                             <option value="General Inquiry">General Inquiry</option>
                         </select>
                     </label>
-                    <label>Project Budget <input type="text" name="budget" placeholder="Optional"></label>
+                    <label class="inquiry-wide">Project Title <input type="text" name="project_title" placeholder="Optional"></label>
                     <label>Service Category
                         <select name="service_category" required>
                             <option value="">Select a category</option>
@@ -383,11 +387,13 @@
                             <option value="">Select a category first</option>
                         </select>
                     </label>
+                    <label>Project Budget <input type="text" name="budget" placeholder="Optional"></label>
                     <label id="custom-service-label" class="inquiry-wide inquiry-custom-service" hidden>Describe Your Service
                         <input type="text" name="custom_service" placeholder="Tell me what service you are looking for..." disabled>
                     </label>
                     <label class="inquiry-wide">Project Timeline <input type="text" name="timeline" placeholder="Optional"></label>
                     <label class="inquiry-wide">Project Description <textarea name="description" rows="5" required></textarea></label>
+                    <label class="inquiry-wide">Project Requirements <textarea name="requirements" rows="4" placeholder="Optional"></textarea></label>
                 </div>
                 <p class="inquiry-error" role="alert" hidden></p>
                 <button class="button inquiry-next" type="submit">Review inquiry <i data-lucide="arrow-up-right"></i></button>
@@ -405,7 +411,7 @@
         </div>
         <div class="inquiry-status-panel" hidden>
             <span class="eyebrow">Thank you</span>
-            <h2>Inquiry sent.</h2>
+            <h2>Inquiry received.</h2>
             <p class="inquiry-status-message"></p>
             <button class="button" type="button" data-inquiry-close>Close <i data-lucide="x"></i></button>
         </div>

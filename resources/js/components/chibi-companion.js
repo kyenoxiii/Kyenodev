@@ -1,0 +1,1020 @@
+import '../../css/components/chibi-companion.css';
+
+document.addEventListener('kyeno:tech-stack-ready', () => {
+    const kyenoChibiRoot = document.querySelector('[data-kyeno-chibi]');
+
+    if (!kyenoChibiRoot) {
+        return;
+    }
+
+    const kyenoChibiHome = document.getElementById('home');
+    const kyenoChibiBubbleField = document.getElementById('home-tech-bubbles');
+    const kyenoChibiCluster = kyenoChibiBubbleField?.querySelector('.home-tech-cluster');
+    const kyenoChibiSprite = kyenoChibiRoot.querySelector('.kyeno-chibi__image');
+    const kyenoChibiDialogue = kyenoChibiRoot.querySelector('.kyeno-chibi__dialogue');
+    const kyenoChibiShadow = kyenoChibiRoot.querySelector('.kyeno-chibi__shadow');
+    const kyenoChibiReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const kyenoChibiAssetBase = kyenoChibiRoot.dataset.assetBase.replace(/\/$/, '');
+    const kyenoChibiCanvasSize = 1080;
+    const kyenoChibiFrames = {
+        sleeping01: 'sleeping/sleeping_01.png',
+        sleeping02: 'sleeping/sleeping_02.png',
+        sleeping03: 'sleeping/sleeping_03.png',
+        sleeping04: 'sleeping/sleeping_04.png',
+        sleeping05: 'sleeping/sleeping_05.png',
+        falling01: 'falling/falling_01.png',
+        falling02: 'falling/falling_02.png',
+        falling03: 'falling/falling_03.png',
+        falling04: 'falling/falling_04.png',
+        falling05: 'falling/falling_05.png',
+        falling06: 'falling/falling_06.png',
+        recoveryLanding: 'recovery/recovery_01_landing.png',
+        recoveryGettingUp: 'recovery/recovery_02_getting_up.png',
+        recoveryStanding: 'recovery/recovery_03_standing.png',
+        recoveryDustingOff: 'recovery/recovery_04_dusting_off.png',
+        recoveryFixingHair: 'recovery/recovery_05_fixing_hair.png',
+        recoveryReady: 'recovery/recovery_06_ready_to_react.png',
+        angryClosed: 'angry/angry_01_closed_mouth.png',
+        angryOpen: 'angry/angry_02_open_mouth.png',
+        angryArms: 'angry/angry_03_arms_crossed.png',
+        friendlySoft: 'friendly/friendly_01_softening_smile.png',
+        friendlySmile: 'friendly/friendly_02_cheerful_smile.png',
+        friendlyWave: 'friendly/friendly_03_wave.png',
+        friendlyReturn: 'friendly/friendly_04_wave_return.png',
+        walkLeft: 'walking/walking_01_left_step.png',
+        walkLeftPassing: 'walking/walking_02_left_passing.png',
+        walkRight: 'walking/walking_03_right_step.png',
+        walkRightPassing: 'walking/walking_04_right_passing.png',
+        sittingLowering: 'final_sitting/final_sitting_00_lowering.png',
+        sittingOpen: 'final_sitting/final_sitting_01_open.png',
+        sittingClosed: 'final_sitting/final_sitting_02_closed.png',
+        sittingLazy: 'final_sitting/final_sitting_03_lazy.png',
+        shock01: 'shock/shock_01.png',
+        shock02: 'shock/shock_02.png',
+        tickle01: 'tickle/tickle_01.png',
+        tickle02: 'tickle/tickle_02.png',
+        tickle03: 'tickle/tickle_03.png',
+        tickle04: 'tickle/tickle_04.png',
+    };
+    const kyenoChibiPhases = [
+        'INITIAL_BUBBLE_IDLE',
+        'FALLING',
+        'RECOVERY',
+        'ANGRY',
+        'FRIENDLY',
+        'WALKING',
+        'FINAL_SITTING',
+        'POST_FALL_SLEEPING_INTRO',
+        'POST_FALL_SLEEPING_IDLE',
+        'SHOCK',
+        'TICKLE_START',
+        'TICKLE_LOOP',
+        'TICKLE_END',
+        'TICKLE_REACTION',
+    ];
+    const kyenoChibiSleepingIntro = [
+        ['sleeping01', 500],
+        ['sleeping02', 500],
+        ['sleeping03', 500],
+        ['sleeping04', 500],
+        ['sleeping05', 500],
+    ];
+    const kyenoChibiSleepingIdle = [
+        ['sleeping04', 650],
+        ['sleeping05', 650],
+    ];
+    const kyenoChibiFallingFrames = [
+        ['falling01', 180],
+        ['falling02', 180],
+        ['falling03', 180],
+        ['falling04', 180],
+        ['falling05', 260],
+        ['falling06', 320],
+    ];
+    const kyenoChibiRecoveryFrames = [
+        ['recoveryGettingUp', 520],
+        ['recoveryStanding', 440],
+        ['recoveryDustingOff', 480],
+        ['recoveryFixingHair', 480],
+        ['recoveryReady', 500],
+    ];
+    const kyenoChibiAngryFrames = [
+        ['angryClosed', 440],
+        ['angryOpen', 650],
+        ['angryArms', 900],
+    ];
+    const kyenoChibiFriendlyFrames = [
+        ['friendlySoft', 520],
+        ['friendlySmile', 580],
+        ['friendlyWave', 760],
+        ['friendlyReturn', 640],
+    ];
+    const kyenoChibiFinalSittingFrames = [
+        ['sittingLowering', 520],
+        ['sittingOpen', 500],
+        ['sittingClosed', 650],
+        ['sittingLazy', 700],
+    ];
+    const kyenoChibiShockFrames = [
+        ['shock01', 350],
+        ['shock02', 450],
+    ];
+    const kyenoChibiTickleLoopFrames = ['tickle02', 'tickle03'];
+    const kyenoChibiTickleMovementThreshold = 14;
+    const kyenoChibiTickleAxisThreshold = 4;
+    const kyenoChibiTickleHitboxRadiusX = 0.32;
+    const kyenoChibiTickleHitboxRadiusY = 0.32;
+    const kyenoChibiTickleAlphaThreshold = 16;
+    const kyenoChibiPreloadedFrames = {};
+    const kyenoChibiVisibleBounds = new Map();
+    let kyenoChibiPhase = 'INITIAL_BUBBLE_IDLE';
+    let kyenoChibiGiantBubblePopped = false;
+    let kyenoChibiPostFallSleepingReached = false;
+    let kyenoChibiShockPlaying = false;
+    let kyenoChibiPostShockSleepingComplete = false;
+    let kyenoChibiShockEligible = false;
+    let kyenoChibiHasPlayedShock = false;
+    let kyenoChibiActiveController = new AbortController();
+    let kyenoChibiFollowFrame = null;
+    let kyenoChibiLandingLeft = 0;
+    let kyenoChibiTicklePlaying = false;
+    let kyenoChibiTickleResumePhase = null;
+    let kyenoChibiTickleResumePose = null;
+    let kyenoChibiTickleEnded = false;
+    let kyenoChibiTicklePointerId = null;
+    let kyenoChibiTicklePointerMode = null;
+    let kyenoChibiTickleLastPointer = null;
+    let kyenoChibiTickleLastMoveAt = 0;
+    let kyenoChibiTickleWaiter = null;
+    let kyenoChibiTickleCandidate = null;
+    let kyenoChibiTickleClickPoint = null;
+    let kyenoChibiTickleClickTimer = null;
+    let kyenoChibiHitCanvasPose = null;
+
+    if (!kyenoChibiHome || !kyenoChibiBubbleField || !kyenoChibiCluster || !kyenoChibiSprite || !kyenoChibiDialogue || !kyenoChibiShadow) {
+        console.error('The chibi companion could not attach to the existing technology bubble.');
+        return;
+    }
+
+    const kyenoChibiHitCanvas = document.createElement('canvas');
+    const kyenoChibiHitContext = kyenoChibiHitCanvas.getContext('2d', { willReadFrequently: true });
+    if (!kyenoChibiHitContext) {
+        console.error('The chibi companion could not initialize its transparent-artwork hit test.');
+        return;
+    }
+
+    Object.entries(kyenoChibiFrames).forEach(([pose, frame]) => {
+        const image = new Image();
+        image.addEventListener('error', () => {
+            console.error(`The chibi artwork could not be loaded: ${frame}`);
+        }, { once: true });
+        image.addEventListener('load', () => {
+            if (image.naturalWidth !== kyenoChibiCanvasSize || image.naturalHeight !== kyenoChibiCanvasSize) {
+                console.error(`The chibi artwork dimensions do not match the standardized canvas: ${frame}`);
+            }
+        }, { once: true });
+        image.src = `${kyenoChibiAssetBase}/${frame}`;
+        kyenoChibiPreloadedFrames[pose] = image;
+    });
+
+    function kyenoChibiSetPhase(phase) {
+        kyenoChibiRoot.classList.remove(...kyenoChibiPhases.map((name) => `kyeno-chibi--${name.toLowerCase().replace(/_/g, '-')}`));
+        kyenoChibiPhase = phase;
+        kyenoChibiRoot.dataset.state = phase;
+        kyenoChibiRoot.classList.add(`kyeno-chibi--${phase.toLowerCase().replace(/_/g, '-')}`);
+    }
+
+    function kyenoChibiSetPose(pose) {
+        kyenoChibiSprite.src = kyenoChibiPreloadedFrames[pose].src;
+        kyenoChibiSprite.dataset.pose = pose;
+    }
+
+    function kyenoChibiSetDialogue(message) {
+        kyenoChibiDialogue.textContent = message;
+        kyenoChibiDialogue.hidden = !message;
+    }
+
+    function kyenoChibiSetDialogueSize(width) {
+        const scale = Math.min(1, width / 310);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-dialogue-width', `${width}px`);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-dialogue-font-size', `${Math.max(16, 24 * scale)}px`);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-dialogue-padding-y', `${22 * scale}px`);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-dialogue-padding-x', `${28 * scale}px`);
+    }
+
+    function kyenoChibiSetDialogueSide(isLeft) {
+        kyenoChibiDialogue.classList.toggle('kyeno-chibi__dialogue--left', isLeft);
+    }
+
+    function kyenoChibiDrawHitCanvas(pose) {
+        const image = kyenoChibiPreloadedFrames[pose];
+        if (!image?.complete || !image.naturalWidth || !image.naturalHeight) {
+            return false;
+        }
+
+        if (kyenoChibiHitCanvas.width !== image.naturalWidth || kyenoChibiHitCanvas.height !== image.naturalHeight) {
+            kyenoChibiHitCanvas.width = image.naturalWidth;
+            kyenoChibiHitCanvas.height = image.naturalHeight;
+        }
+        kyenoChibiHitContext.clearRect(0, 0, image.naturalWidth, image.naturalHeight);
+        kyenoChibiHitContext.drawImage(image, 0, 0);
+        kyenoChibiHitCanvasPose = pose;
+        return true;
+    }
+
+    function kyenoChibiGetVisibleBounds(pose) {
+        if (kyenoChibiVisibleBounds.has(pose)) {
+            return kyenoChibiVisibleBounds.get(pose);
+        }
+        if (!kyenoChibiDrawHitCanvas(pose)) {
+            return null;
+        }
+
+        const imageData = kyenoChibiHitContext.getImageData(0, 0, kyenoChibiHitCanvas.width, kyenoChibiHitCanvas.height);
+        let minX = kyenoChibiHitCanvas.width;
+        let minY = kyenoChibiHitCanvas.height;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < kyenoChibiHitCanvas.height; y += 1) {
+            const rowOffset = y * kyenoChibiHitCanvas.width * 4;
+            for (let x = 0; x < kyenoChibiHitCanvas.width; x += 1) {
+                if (imageData.data[rowOffset + x * 4 + 3] <= kyenoChibiTickleAlphaThreshold) {
+                    continue;
+                }
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+            }
+        }
+
+        const bounds = maxX < 0 ? null : { minX, minY, maxX, maxY };
+        kyenoChibiVisibleBounds.set(pose, bounds);
+        return bounds;
+    }
+
+    function kyenoChibiCanStartTickle() {
+        if (kyenoChibiTicklePlaying) {
+            return false;
+        }
+        const pose = kyenoChibiSprite.dataset.pose;
+        if (kyenoChibiPhase === 'INITIAL_BUBBLE_IDLE') {
+            return pose.startsWith('sleeping');
+        }
+        if (kyenoChibiPhase === 'FINAL_SITTING') {
+            return ['sittingOpen', 'sittingClosed', 'sittingLazy'].includes(pose);
+        }
+        return (
+            ['POST_FALL_SLEEPING_INTRO', 'POST_FALL_SLEEPING_IDLE'].includes(kyenoChibiPhase)
+            && pose.startsWith('sleeping')
+        );
+    }
+
+    function kyenoChibiIsValidTicklePoint(clientX, clientY) {
+        if (!kyenoChibiTicklePlaying && !kyenoChibiCanStartTickle()) {
+            return false;
+        }
+
+        const pose = kyenoChibiSprite.dataset.pose;
+        const bounds = kyenoChibiGetVisibleBounds(pose);
+        const image = kyenoChibiPreloadedFrames[pose];
+        if (!bounds || !image?.naturalWidth || !image.naturalHeight) {
+            return false;
+        }
+
+        const rect = kyenoChibiSprite.getBoundingClientRect();
+        const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+        if (!scale) {
+            return false;
+        }
+        const drawnWidth = image.naturalWidth * scale;
+        const drawnHeight = image.naturalHeight * scale;
+        const imageLeft = rect.left + (rect.width - drawnWidth) / 2;
+        const imageTop = rect.top + (rect.height - drawnHeight) / 2;
+        const imageX = Math.floor((clientX - imageLeft) / scale);
+        const imageY = Math.floor((clientY - imageTop) / scale);
+        if (imageX < 0 || imageY < 0 || imageX >= image.naturalWidth || imageY >= image.naturalHeight) {
+            return false;
+        }
+
+        const boundsWidth = bounds.maxX - bounds.minX + 1;
+        const boundsHeight = bounds.maxY - bounds.minY + 1;
+        const centerX = bounds.minX + boundsWidth / 2;
+        const centerY = bounds.minY + boundsHeight / 2;
+        const radiusX = boundsWidth * kyenoChibiTickleHitboxRadiusX;
+        const radiusY = boundsHeight * kyenoChibiTickleHitboxRadiusY;
+        const normalizedX = (imageX - centerX) / radiusX;
+        const normalizedY = (imageY - centerY) / radiusY;
+        if (normalizedX ** 2 + normalizedY ** 2 > 1) {
+            return false;
+        }
+
+        if (kyenoChibiHitCanvasPose !== pose && !kyenoChibiDrawHitCanvas(pose)) {
+            return false;
+        }
+        return kyenoChibiHitContext.getImageData(imageX, imageY, 1, 1).data[3] > kyenoChibiTickleAlphaThreshold;
+    }
+
+    function kyenoChibiDuration(milliseconds) {
+        return kyenoChibiReducedMotion.matches
+            ? Math.max(90, Math.round(milliseconds * 0.35))
+            : milliseconds;
+    }
+
+    function kyenoChibiWait(milliseconds, signal) {
+        return new Promise((resolve) => {
+            if (signal.aborted) {
+                resolve(false);
+                return;
+            }
+
+            let timer;
+            const finish = (completed) => {
+                window.clearTimeout(timer);
+                signal.removeEventListener('abort', handleAbort);
+                resolve(completed);
+            };
+            const handleAbort = () => finish(false);
+
+            timer = window.setTimeout(() => finish(true), milliseconds);
+            signal.addEventListener('abort', handleAbort, { once: true });
+        });
+    }
+
+    async function kyenoChibiPlayFrames(frames, signal) {
+        for (const [pose, milliseconds] of frames) {
+            if (signal.aborted) {
+                return false;
+            }
+            kyenoChibiSetPose(pose);
+            if (!await kyenoChibiWait(kyenoChibiDuration(milliseconds), signal)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    async function kyenoChibiShowDialogueDuringFrames(message, frames, signal) {
+        const dialogueStartedAt = window.performance.now();
+        kyenoChibiSetDialogue(message);
+        if (!await kyenoChibiPlayFrames(frames, signal)) {
+            return false;
+        }
+        return kyenoChibiWait(Math.max(0, 4000 - (window.performance.now() - dialogueStartedAt)), signal);
+    }
+
+    function kyenoChibiFollowBubble() {
+        if (kyenoChibiPhase !== 'INITIAL_BUBBLE_IDLE') {
+            kyenoChibiFollowFrame = null;
+            return;
+        }
+        if (document.hidden) {
+            kyenoChibiFollowFrame = window.requestAnimationFrame(kyenoChibiFollowBubble);
+            return;
+        }
+
+        const fieldRect = kyenoChibiBubbleField.getBoundingClientRect();
+        const clusterRect = kyenoChibiCluster.getBoundingClientRect();
+        const characterRect = kyenoChibiRoot.getBoundingClientRect();
+        const characterHeight = characterRect.height || characterRect.width;
+        const characterWidth = characterRect.width;
+        const characterLeft = clusterRect.left - fieldRect.left + (clusterRect.width - characterWidth) / 2;
+        const circleRadius = clusterRect.width / 2;
+        const horizontalOffset = characterLeft + characterWidth / 2
+            - (clusterRect.left - fieldRect.left + circleRadius);
+        const surfaceOffset = circleRadius - Math.sqrt(Math.max(0, circleRadius ** 2 - horizontalOffset ** 2));
+        const characterTop = clusterRect.top - fieldRect.top + surfaceOffset - characterHeight + characterHeight * 0.1;
+        kyenoChibiRoot.style.left = `${characterLeft}px`;
+        kyenoChibiRoot.style.top = `${characterTop}px`;
+
+        const maxDialogueWidth = Math.min(460, window.innerWidth - 32);
+        const dialogueGap = characterWidth * 0.094 - 2.5;
+        const dialogueSpace = fieldRect.width - characterLeft - characterWidth + dialogueGap - 12;
+        const leftDialogueSpace = characterLeft + fieldRect.left - 16 - 10;
+        const positionDialogueLeft = window.innerWidth <= 650
+            && dialogueSpace < 220
+            && leftDialogueSpace > dialogueSpace;
+        if (positionDialogueLeft) {
+            kyenoChibiSetDialogueSide(true);
+            kyenoChibiSetDialogueSize(Math.min(maxDialogueWidth, leftDialogueSpace / 0.75));
+        } else {
+            kyenoChibiSetDialogueSide(false);
+            const minimumDialogueWidth = window.innerWidth <= 400 ? 72 : 80;
+            kyenoChibiSetDialogueSize(Math.max(minimumDialogueWidth, Math.min(maxDialogueWidth, dialogueSpace)));
+        }
+        kyenoChibiFollowFrame = window.requestAnimationFrame(kyenoChibiFollowBubble);
+    }
+
+    function kyenoChibiDetachFromBubble() {
+        const characterRect = kyenoChibiRoot.getBoundingClientRect();
+        const homeRect = kyenoChibiHome.getBoundingClientRect();
+        const initialCharacterLeft = characterRect.left - homeRect.left;
+        const fallDistanceY = Math.max(0, homeRect.bottom - characterRect.bottom);
+        kyenoChibiLandingLeft = Math.max(
+            0,
+            Math.min(
+                kyenoChibiHome.clientWidth - characterRect.width,
+                initialCharacterLeft + 18,
+            ),
+        );
+        const fallDistanceX = kyenoChibiLandingLeft - initialCharacterLeft;
+        kyenoChibiRoot.style.left = `${initialCharacterLeft}px`;
+        kyenoChibiRoot.style.top = `${characterRect.top - homeRect.top}px`;
+        kyenoChibiRoot.style.right = 'auto';
+        kyenoChibiRoot.style.bottom = 'auto';
+        kyenoChibiRoot.style.transform = 'none';
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-fall-distance-x', `${fallDistanceX}px`);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-fall-distance-y', `${fallDistanceY}px`);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-fall-distance-y-48', `${fallDistanceY * 0.48}px`);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-fall-distance-y-76', `${fallDistanceY * 0.76}px`);
+        kyenoChibiShadow.style.left = `${kyenoChibiLandingLeft + characterRect.width / 2}px`;
+        kyenoChibiShadow.style.bottom = '0';
+        kyenoChibiShadow.style.width = `${characterRect.width * 0.74}px`;
+        kyenoChibiShadow.style.height = `${Math.max(14, characterRect.width * 0.085)}px`;
+        kyenoChibiShadow.classList.add('is-visible');
+        kyenoChibiHome.append(kyenoChibiShadow);
+        kyenoChibiRoot.classList.add('kyeno-chibi--detached');
+        kyenoChibiHome.append(kyenoChibiRoot);
+
+        if (kyenoChibiFollowFrame !== null) {
+            window.cancelAnimationFrame(kyenoChibiFollowFrame);
+            kyenoChibiFollowFrame = null;
+        }
+    }
+
+    function kyenoChibiSetLandingPosition() {
+        const characterWidth = kyenoChibiRoot.getBoundingClientRect().width;
+        const landingLeft = Math.max(0, Math.min(
+            kyenoChibiHome.clientWidth - characterWidth - 16,
+            kyenoChibiLandingLeft,
+        ));
+        kyenoChibiRoot.style.left = `${landingLeft}px`;
+        kyenoChibiRoot.style.top = 'auto';
+        kyenoChibiRoot.style.bottom = '0';
+        kyenoChibiShadow.style.left = `${landingLeft + characterWidth / 2}px`;
+
+        const dialogueGap = characterWidth * 0.094 - 2.5;
+        const dialogueSpace = kyenoChibiHome.clientWidth - landingLeft - characterWidth + dialogueGap - 12;
+        const dialogueWidth = Math.min(
+            460,
+            window.innerWidth <= 650 ? window.innerWidth - 32 : dialogueSpace,
+            dialogueSpace,
+        );
+        const minimumDialogueWidth = window.innerWidth <= 400 ? 72 : 80;
+        kyenoChibiSetDialogueSide(false);
+        kyenoChibiSetDialogueSize(Math.max(minimumDialogueWidth, dialogueWidth));
+    }
+
+    async function kyenoChibiRunInitialSleeping(signal) {
+        if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIntro, signal)) {
+            return;
+        }
+        while (!signal.aborted) {
+            if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIdle, signal)) {
+                return;
+            }
+        }
+    }
+
+    function kyenoChibiWakeTickleLoop() {
+        if (kyenoChibiTickleWaiter) {
+            const wake = kyenoChibiTickleWaiter;
+            kyenoChibiTickleWaiter = null;
+            wake();
+        }
+    }
+
+    function kyenoChibiWaitForTickleMovement(signal) {
+        if (signal.aborted || kyenoChibiTickleEnded) {
+            return Promise.resolve(false);
+        }
+        if (window.performance.now() - kyenoChibiTickleLastMoveAt <= 180) {
+            return Promise.resolve(true);
+        }
+
+        return new Promise((resolve) => {
+            const finish = (moved) => {
+                signal.removeEventListener('abort', handleAbort);
+                if (kyenoChibiTickleWaiter === wake) {
+                    kyenoChibiTickleWaiter = null;
+                }
+                resolve(moved);
+            };
+            const handleAbort = () => finish(false);
+            const wake = () => finish(true);
+            kyenoChibiTickleWaiter = wake;
+            signal.addEventListener('abort', handleAbort, { once: true });
+        });
+    }
+
+    function kyenoChibiResetTickleCandidate() {
+        kyenoChibiTickleCandidate = null;
+    }
+
+    function kyenoChibiEndTickle() {
+        if (!kyenoChibiTicklePlaying || kyenoChibiTickleEnded) {
+            return;
+        }
+        kyenoChibiTickleEnded = true;
+        kyenoChibiResetTickleCandidate();
+        kyenoChibiWakeTickleLoop();
+    }
+
+    function kyenoChibiRememberTickleClick(event) {
+        kyenoChibiTickleClickPoint = { x: event.clientX, y: event.clientY };
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+        kyenoChibiTickleClickTimer = window.setTimeout(() => {
+            kyenoChibiTickleClickPoint = null;
+            kyenoChibiTickleClickTimer = null;
+        }, 750);
+    }
+
+    function kyenoChibiStartTickle(event, pointerMode) {
+        if (!kyenoChibiCanStartTickle()) {
+            return;
+        }
+
+        kyenoChibiTicklePlaying = true;
+        kyenoChibiTickleEnded = false;
+        kyenoChibiTickleResumePhase = kyenoChibiPhase;
+        kyenoChibiTickleResumePose = kyenoChibiSprite.dataset.pose;
+        kyenoChibiTicklePointerId = event.pointerId;
+        kyenoChibiTicklePointerMode = pointerMode;
+        kyenoChibiTickleLastPointer = { x: event.clientX, y: event.clientY };
+        kyenoChibiTickleLastMoveAt = window.performance.now();
+        if (pointerMode === 'press') {
+            kyenoChibiRememberTickleClick(event);
+        }
+        kyenoChibiResetTickleCandidate();
+        kyenoChibiShockEligible = false;
+        kyenoChibiActiveController.abort();
+        kyenoChibiActiveController = new AbortController();
+        kyenoChibiSetDialogue('');
+        void kyenoChibiRunTickle(kyenoChibiActiveController.signal);
+    }
+
+    async function kyenoChibiResumeAfterTickle() {
+        const resumePhase = kyenoChibiTickleResumePhase;
+        const resumePose = kyenoChibiTickleResumePose;
+        kyenoChibiTicklePlaying = false;
+        kyenoChibiTickleEnded = false;
+        kyenoChibiTickleResumePhase = null;
+        kyenoChibiTickleResumePose = null;
+        kyenoChibiTicklePointerId = null;
+        kyenoChibiTicklePointerMode = null;
+        kyenoChibiTickleLastPointer = null;
+        kyenoChibiTickleLastMoveAt = 0;
+        kyenoChibiTickleClickPoint = null;
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+        kyenoChibiTickleClickTimer = null;
+        kyenoChibiResetTickleCandidate();
+        kyenoChibiSetDialogue('');
+
+        if (resumePhase === 'INITIAL_BUBBLE_IDLE') {
+            kyenoChibiSetPhase('INITIAL_BUBBLE_IDLE');
+            kyenoChibiActiveController = new AbortController();
+            void kyenoChibiRunInitialSleeping(kyenoChibiActiveController.signal);
+            return;
+        }
+        if (resumePhase === 'FINAL_SITTING') {
+            kyenoChibiSetPhase('FINAL_SITTING');
+            kyenoChibiActiveController = new AbortController();
+            const resumeIndex = Math.max(
+                1,
+                kyenoChibiFinalSittingFrames.findIndex(([pose]) => pose === resumePose),
+            );
+            if (await kyenoChibiPlayFrames(
+                kyenoChibiFinalSittingFrames.slice(resumeIndex),
+                kyenoChibiActiveController.signal,
+            )) {
+                await kyenoChibiRunPostFallSleeping();
+            }
+            return;
+        }
+        if (['POST_FALL_SLEEPING_INTRO', 'POST_FALL_SLEEPING_IDLE'].includes(resumePhase)) {
+            await kyenoChibiRunPostFallSleeping();
+        }
+    }
+
+    async function kyenoChibiRunTickle(signal) {
+        kyenoChibiSetPhase('TICKLE_START');
+        kyenoChibiSetPose('tickle01');
+        if (!await kyenoChibiWait(kyenoChibiDuration(500), signal)) {
+            return;
+        }
+
+        kyenoChibiSetPhase('TICKLE_LOOP');
+        let frameIndex = 0;
+        while (!signal.aborted && !kyenoChibiTickleEnded) {
+            if (!await kyenoChibiWaitForTickleMovement(signal)) {
+                break;
+            }
+            if (kyenoChibiTickleEnded) {
+                break;
+            }
+            kyenoChibiSetPose(kyenoChibiTickleLoopFrames[frameIndex % kyenoChibiTickleLoopFrames.length]);
+            frameIndex += 1;
+            if (!await kyenoChibiWait(kyenoChibiDuration(220), signal)) {
+                return;
+            }
+        }
+        if (signal.aborted) {
+            return;
+        }
+
+        kyenoChibiSetPhase('TICKLE_END');
+        kyenoChibiSetPose('tickle04');
+        if (!await kyenoChibiWait(kyenoChibiDuration(500), signal)) {
+            return;
+        }
+
+        kyenoChibiSetPhase('TICKLE_REACTION');
+        kyenoChibiSetPose('shock02');
+        kyenoChibiSetDialogue('Stop! That tickles me!');
+        if (!await kyenoChibiWait(3000, signal)) {
+            return;
+        }
+        await kyenoChibiResumeAfterTickle();
+    }
+
+    function kyenoChibiHandlePointerMove(event) {
+        if (!event.isPrimary || document.hidden) {
+            return;
+        }
+
+        if (kyenoChibiTicklePlaying) {
+            if (event.pointerId !== kyenoChibiTicklePointerId) {
+                return;
+            }
+            if (kyenoChibiTickleEnded) {
+                return;
+            }
+            if (!kyenoChibiIsValidTicklePoint(event.clientX, event.clientY)) {
+                kyenoChibiEndTickle();
+                return;
+            }
+            if (kyenoChibiTickleLastPointer) {
+                const distance = Math.hypot(
+                    event.clientX - kyenoChibiTickleLastPointer.x,
+                    event.clientY - kyenoChibiTickleLastPointer.y,
+                );
+                if (distance >= 1) {
+                    kyenoChibiTickleLastMoveAt = window.performance.now();
+                    kyenoChibiWakeTickleLoop();
+                }
+            }
+            kyenoChibiTickleLastPointer = { x: event.clientX, y: event.clientY };
+            return;
+        }
+
+        if (!kyenoChibiCanStartTickle() || !kyenoChibiIsValidTicklePoint(event.clientX, event.clientY)) {
+            kyenoChibiResetTickleCandidate();
+            return;
+        }
+        if (!kyenoChibiTickleCandidate || kyenoChibiTickleCandidate.pointerId !== event.pointerId) {
+            kyenoChibiTickleCandidate = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                lastX: event.clientX,
+                lastY: event.clientY,
+                minX: event.clientX,
+                maxX: event.clientX,
+                minY: event.clientY,
+                maxY: event.clientY,
+                distance: 0,
+            };
+            return;
+        }
+
+        const candidate = kyenoChibiTickleCandidate;
+        candidate.distance += Math.hypot(event.clientX - candidate.lastX, event.clientY - candidate.lastY);
+        candidate.lastX = event.clientX;
+        candidate.lastY = event.clientY;
+        candidate.minX = Math.min(candidate.minX, event.clientX);
+        candidate.maxX = Math.max(candidate.maxX, event.clientX);
+        candidate.minY = Math.min(candidate.minY, event.clientY);
+        candidate.maxY = Math.max(candidate.maxY, event.clientY);
+        if (
+            candidate.distance >= kyenoChibiTickleMovementThreshold
+            && candidate.maxX - candidate.minX >= kyenoChibiTickleAxisThreshold
+            && candidate.maxY - candidate.minY >= kyenoChibiTickleAxisThreshold
+        ) {
+            kyenoChibiStartTickle(event, 'hover');
+        }
+    }
+
+    function kyenoChibiHandlePointerDown(event) {
+        if (!event.isPrimary || event.button !== 0) {
+            return;
+        }
+        if (kyenoChibiTicklePlaying) {
+            if (kyenoChibiIsValidTicklePoint(event.clientX, event.clientY)) {
+                kyenoChibiRememberTickleClick(event);
+            }
+            return;
+        }
+        if (!kyenoChibiCanStartTickle()) {
+            return;
+        }
+        if (kyenoChibiIsValidTicklePoint(event.clientX, event.clientY)) {
+            kyenoChibiStartTickle(event, 'press');
+        }
+    }
+
+    function kyenoChibiHandlePointerUp(event) {
+        if (
+            kyenoChibiTicklePlaying
+            && kyenoChibiTicklePointerMode === 'press'
+            && event.pointerId === kyenoChibiTicklePointerId
+        ) {
+            kyenoChibiEndTickle();
+            kyenoChibiTicklePointerId = null;
+            kyenoChibiTicklePointerMode = null;
+            kyenoChibiTickleLastPointer = null;
+        }
+    }
+
+    function kyenoChibiHandlePointerCancel(event) {
+        if (kyenoChibiTicklePlaying && event.pointerId === kyenoChibiTicklePointerId) {
+            kyenoChibiEndTickle();
+            kyenoChibiTicklePointerId = null;
+            kyenoChibiTicklePointerMode = null;
+            kyenoChibiTickleLastPointer = null;
+            kyenoChibiTickleClickPoint = null;
+            window.clearTimeout(kyenoChibiTickleClickTimer);
+            kyenoChibiTickleClickTimer = null;
+        }
+    }
+
+    function kyenoChibiHandleClick(event) {
+        if (!kyenoChibiTickleClickPoint || event.detail === 0) {
+            return;
+        }
+        const distance = Math.hypot(
+            event.clientX - kyenoChibiTickleClickPoint.x,
+            event.clientY - kyenoChibiTickleClickPoint.y,
+        );
+        if (distance > 24) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        kyenoChibiTickleClickPoint = null;
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+        kyenoChibiTickleClickTimer = null;
+    }
+
+    function kyenoChibiHandlePointerOut(event) {
+        if (event.relatedTarget !== null) {
+            return;
+        }
+        kyenoChibiResetTickleCandidate();
+        if (kyenoChibiTicklePlaying) {
+            kyenoChibiEndTickle();
+        }
+        kyenoChibiTicklePointerId = null;
+        kyenoChibiTicklePointerMode = null;
+        kyenoChibiTickleLastPointer = null;
+        kyenoChibiTickleClickPoint = null;
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+        kyenoChibiTickleClickTimer = null;
+    }
+
+    function kyenoChibiCancelTickle() {
+        if (!kyenoChibiTicklePlaying) {
+            return;
+        }
+        kyenoChibiTicklePlaying = false;
+        kyenoChibiTickleEnded = true;
+        kyenoChibiTickleResumePhase = null;
+        kyenoChibiTickleResumePose = null;
+        kyenoChibiTicklePointerId = null;
+        kyenoChibiTicklePointerMode = null;
+        kyenoChibiTickleLastPointer = null;
+        kyenoChibiTickleLastMoveAt = 0;
+        kyenoChibiTickleClickPoint = null;
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+        kyenoChibiTickleClickTimer = null;
+        kyenoChibiResetTickleCandidate();
+        kyenoChibiSetDialogue('');
+        kyenoChibiWakeTickleLoop();
+    }
+
+    async function kyenoChibiWalkToCorner(signal) {
+        kyenoChibiSetPhase('WALKING');
+        const walkDuration = kyenoChibiDuration(2800);
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-walk-duration', `${walkDuration}ms`);
+        kyenoChibiShadow.style.setProperty('--kyeno-chibi-walk-duration', `${walkDuration}ms`);
+        const destination = 16;
+        kyenoChibiRoot.getBoundingClientRect();
+        kyenoChibiRoot.style.left = `${destination}px`;
+        kyenoChibiShadow.style.left = `${destination + kyenoChibiRoot.getBoundingClientRect().width / 2}px`;
+
+        const frames = ['walkLeft', 'walkLeftPassing', 'walkRight', 'walkRightPassing'];
+        let elapsed = 0;
+        let index = 0;
+        while (elapsed < walkDuration) {
+            if (signal.aborted) {
+                return false;
+            }
+            kyenoChibiSetPose(frames[index % frames.length]);
+            index += 1;
+            const frameDuration = Math.min(150, walkDuration - elapsed);
+            if (!await kyenoChibiWait(frameDuration, signal)) {
+                return false;
+            }
+            elapsed += frameDuration;
+        }
+        kyenoChibiRoot.style.left = `${destination}px`;
+        return true;
+    }
+
+    async function kyenoChibiRunPostFallSleeping() {
+        while (true) {
+            kyenoChibiShockEligible = false;
+            kyenoChibiSetPhase('POST_FALL_SLEEPING_INTRO');
+            const introController = new AbortController();
+            kyenoChibiActiveController = introController;
+            if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIntro, introController.signal)) {
+                return;
+            }
+
+            if (kyenoChibiHasPlayedShock) {
+                kyenoChibiPostShockSleepingComplete = true;
+            }
+            kyenoChibiPostFallSleepingReached = true;
+            kyenoChibiSetPhase('POST_FALL_SLEEPING_IDLE');
+            kyenoChibiShockEligible = kyenoChibiGiantBubblePopped
+                && kyenoChibiPostFallSleepingReached
+                && !kyenoChibiShockPlaying
+                && (!kyenoChibiHasPlayedShock || kyenoChibiPostShockSleepingComplete);
+
+            const idleController = new AbortController();
+            kyenoChibiActiveController = idleController;
+            while (!idleController.signal.aborted) {
+                if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIdle, idleController.signal)) {
+                    break;
+                }
+            }
+
+            if (kyenoChibiPhase !== 'SHOCK' || !kyenoChibiShockPlaying) {
+                return;
+            }
+
+            const shockController = new AbortController();
+            kyenoChibiActiveController = shockController;
+            if (!await kyenoChibiPlayFrames(kyenoChibiShockFrames, shockController.signal)) {
+                return;
+            }
+            kyenoChibiShockPlaying = false;
+        }
+    }
+
+    async function kyenoChibiRunFallReaction(signal) {
+        kyenoChibiSetDialogue('');
+        const fallDuration = kyenoChibiFallingFrames.reduce(
+            (total, [, milliseconds]) => total + kyenoChibiDuration(milliseconds),
+            0,
+        );
+        kyenoChibiRoot.style.setProperty('--kyeno-chibi-fall-duration', `${fallDuration}ms`);
+        kyenoChibiRoot.classList.add('kyeno-chibi--falling');
+        if (!await kyenoChibiPlayFrames(kyenoChibiFallingFrames, signal)) {
+            return;
+        }
+        if (!await kyenoChibiWait(80, signal)) {
+            return;
+        }
+
+        kyenoChibiSetPhase('RECOVERY');
+        kyenoChibiSetPose('recoveryLanding');
+        kyenoChibiSetLandingPosition();
+        if (!await kyenoChibiWait(kyenoChibiDuration(420), signal)) {
+            return;
+        }
+        if (!await kyenoChibiPlayFrames(kyenoChibiRecoveryFrames, signal)) {
+            return;
+        }
+
+        kyenoChibiSetPhase('ANGRY');
+        if (!await kyenoChibiShowDialogueDuringFrames('I told you not to pop it!!', kyenoChibiAngryFrames, signal)) {
+            return;
+        }
+
+        kyenoChibiSetPhase('FRIENDLY');
+        if (!await kyenoChibiShowDialogueDuringFrames('If you want to make it up to me, we can be friends by hiring me!', kyenoChibiFriendlyFrames, signal)) {
+            return;
+        }
+
+        kyenoChibiSetDialogue('');
+        if (!await kyenoChibiWalkToCorner(signal)) {
+            return;
+        }
+        kyenoChibiSetPhase('FINAL_SITTING');
+        if (!await kyenoChibiPlayFrames(kyenoChibiFinalSittingFrames, signal)) {
+            return;
+        }
+        await kyenoChibiRunPostFallSleeping();
+    }
+
+    function kyenoChibiHandleGiantBubblePop(event) {
+        const ticklingInitialBubble = kyenoChibiTicklePlaying
+            && kyenoChibiTickleResumePhase === 'INITIAL_BUBBLE_IDLE';
+        if (
+            event.detail?.cluster !== kyenoChibiCluster
+            || kyenoChibiGiantBubblePopped
+            || (kyenoChibiPhase !== 'INITIAL_BUBBLE_IDLE' && !ticklingInitialBubble)
+        ) {
+            return;
+        }
+
+        kyenoChibiCancelTickle();
+        kyenoChibiGiantBubblePopped = true;
+        kyenoChibiShockEligible = false;
+        kyenoChibiActiveController.abort();
+        kyenoChibiDetachFromBubble();
+        kyenoChibiSetPhase('FALLING');
+        kyenoChibiActiveController = new AbortController();
+        void kyenoChibiRunFallReaction(kyenoChibiActiveController.signal);
+    }
+
+    function kyenoChibiHandleTechBubblePop() {
+        if (
+            !kyenoChibiGiantBubblePopped
+            || !kyenoChibiPostFallSleepingReached
+            || kyenoChibiPhase !== 'POST_FALL_SLEEPING_IDLE'
+            || !kyenoChibiShockEligible
+            || kyenoChibiShockPlaying
+            || kyenoChibiTicklePlaying
+        ) {
+            return;
+        }
+
+        kyenoChibiShockEligible = false;
+        kyenoChibiShockPlaying = true;
+        kyenoChibiHasPlayedShock = true;
+        kyenoChibiPostShockSleepingComplete = false;
+        kyenoChibiActiveController.abort();
+        kyenoChibiSetPhase('SHOCK');
+    }
+
+    kyenoChibiBubbleField.append(kyenoChibiRoot);
+    kyenoChibiRoot.hidden = false;
+    kyenoChibiSetPhase('INITIAL_BUBBLE_IDLE');
+    kyenoChibiSetPose('sleeping01');
+    kyenoChibiFollowBubble();
+    kyenoChibiActiveController = new AbortController();
+    void kyenoChibiRunInitialSleeping(kyenoChibiActiveController.signal);
+    const kyenoChibiPointerController = new AbortController();
+    const kyenoChibiPointerOptions = { signal: kyenoChibiPointerController.signal };
+    document.addEventListener('pointermove', kyenoChibiHandlePointerMove, {
+        ...kyenoChibiPointerOptions,
+        passive: true,
+    });
+    document.addEventListener('pointerdown', kyenoChibiHandlePointerDown, {
+        ...kyenoChibiPointerOptions,
+        capture: true,
+        passive: true,
+    });
+    document.addEventListener('pointerup', kyenoChibiHandlePointerUp, {
+        ...kyenoChibiPointerOptions,
+        capture: true,
+    });
+    document.addEventListener('pointercancel', kyenoChibiHandlePointerCancel, kyenoChibiPointerOptions);
+    document.addEventListener('pointerout', kyenoChibiHandlePointerOut, {
+        ...kyenoChibiPointerOptions,
+        capture: true,
+    });
+    document.addEventListener('click', kyenoChibiHandleClick, {
+        ...kyenoChibiPointerOptions,
+        capture: true,
+    });
+    window.addEventListener('blur', () => {
+        kyenoChibiResetTickleCandidate();
+        if (kyenoChibiTicklePlaying) {
+            kyenoChibiEndTickle();
+        }
+        kyenoChibiTickleClickPoint = null;
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+        kyenoChibiTickleClickTimer = null;
+    }, kyenoChibiPointerOptions);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            return;
+        }
+        kyenoChibiResetTickleCandidate();
+        if (kyenoChibiTicklePlaying) {
+            kyenoChibiEndTickle();
+        }
+    }, kyenoChibiPointerOptions);
+    window.addEventListener('pagehide', (event) => {
+        if (event.persisted) {
+            return;
+        }
+        kyenoChibiPointerController.abort();
+        kyenoChibiActiveController.abort();
+        window.clearTimeout(kyenoChibiTickleClickTimer);
+    }, { ...kyenoChibiPointerOptions, once: true });
+    document.addEventListener('kyeno:tech-stack-pop', kyenoChibiHandleGiantBubblePop);
+    document.addEventListener('kyeno:tech-bubble-pop', kyenoChibiHandleTechBubblePop);
+}, { once: true });

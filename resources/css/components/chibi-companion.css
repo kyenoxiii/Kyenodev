@@ -1,0 +1,142 @@
+.kyeno-chibi[hidden] {
+    display: none;
+}
+
+.kyeno-chibi {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: clamp(160px, 20vw, 240px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    user-select: none;
+    will-change: left, top, transform, opacity;
+}
+
+.kyeno-chibi--detached {
+    z-index: 3;
+}
+
+.kyeno-chibi__image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.kyeno-chibi__shadow {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 2;
+    width: 48%;
+    height: 7%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(20, 40, 30, .6), rgba(20, 40, 30, .28) 48%, transparent 76%);
+    filter: blur(5px);
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: left var(--kyeno-chibi-walk-duration, 2.8s) linear, opacity .2s ease, transform .2s ease;
+}
+
+.kyeno-chibi__shadow.is-visible {
+    opacity: .85;
+    transform: translateX(-50%) scale(1);
+}
+
+.kyeno-chibi__dialogue {
+    position: absolute;
+    top: 45%;
+    right: auto;
+    bottom: auto;
+    left: calc(100% - 9.4% + 2.5px);
+    width: var(--kyeno-chibi-dialogue-width, min(460px, calc(100vw - 32px)));
+    padding: var(--kyeno-chibi-dialogue-padding-y, 22px) var(--kyeno-chibi-dialogue-padding-x, 28px);
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 24px 24px 24px 6px;
+    background: var(--forest);
+    box-shadow: 0 10px 24px rgba(20, 40, 30, .14);
+    color: #fff;
+    font-size: var(--kyeno-chibi-dialogue-font-size, 24px);
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    opacity: 1;
+    transform: translateY(-50%) scale(.75);
+    transform-origin: left center;
+    transition: opacity .2s ease;
+}
+
+.kyeno-chibi__dialogue::after {
+    position: absolute;
+    top: calc(50% - 8px);
+    left: -8px;
+    width: 16px;
+    height: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, .18);
+    border-left: 1px solid rgba(255, 255, 255, .18);
+    background: var(--forest);
+    content: "";
+    transform: rotate(45deg);
+}
+
+.kyeno-chibi__dialogue[hidden] {
+    display: none;
+}
+
+.kyeno-chibi__dialogue--left {
+    right: calc(100% + 10px);
+    left: auto;
+    transform-origin: right center;
+}
+
+.kyeno-chibi__dialogue--left::after {
+    right: -8px;
+    left: auto;
+    transform: rotate(45deg) scaleX(-1);
+}
+
+.kyeno-chibi--falling {
+    animation: kyeno-chibi-fall var(--kyeno-chibi-fall-duration, 1.3s) cubic-bezier(.58, .04, .86, .42) forwards;
+}
+
+.kyeno-chibi--walking {
+    transition: left var(--kyeno-chibi-walk-duration, 2.8s) linear;
+}
+
+@keyframes kyeno-chibi-fall {
+    0% { transform: translate3d(0, 0, 0) rotate(0); }
+    18% { transform: translate3d(-4px, -10px, 0) rotate(-8deg); }
+    48% { transform: translate3d(8px, var(--kyeno-chibi-fall-distance-y-48, 0px), 0) rotate(10deg); }
+    76% { transform: translate3d(14px, var(--kyeno-chibi-fall-distance-y-76, 0px), 0) rotate(8deg); }
+    100% { transform: translate3d(var(--kyeno-chibi-fall-distance-x, 18px), var(--kyeno-chibi-fall-distance-y, 0px), 0) rotate(0); }
+}
+
+@media (max-width: 900px) {
+    .kyeno-chibi {
+        width: clamp(145px, 22vw, 200px);
+    }
+}
+
+@media (max-width: 650px) {
+    .kyeno-chibi {
+        width: clamp(126px, 34vw, 170px);
+    }
+
+    .kyeno-chibi__dialogue--left {
+        top: 72%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kyeno-chibi--falling {
+        animation-timing-function: linear;
+    }
+}

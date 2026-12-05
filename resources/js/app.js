@@ -1,4 +1,5 @@
 import './bootstrap';
+import './components/chibi-companion.js';
 
 const views = [...document.querySelectorAll('.view')];
 const links = [...document.querySelectorAll('[data-view]')];
@@ -11,6 +12,45 @@ const workplaceView = document.getElementById('workplace');
 const workplaceCarousel = workplaceView?.querySelector('[data-workplace-carousel]');
 const workplaceSlides = workplaceCarousel ? [...workplaceCarousel.querySelectorAll('[data-workplace-slide]')] : [];
 const workplaceSlideNext = workplaceCarousel?.querySelector('[data-workplace-slide-next]');
+const homeTechBubbleField = document.getElementById('home-tech-bubbles');
+const homeTechStack = [
+    ['PHP', 'php', '777BB4'],
+    ['Python', 'python', '3776AB'],
+    ['Java', 'openjdk', 'ED8B00'],
+    ['JavaScript', 'javascript', 'F7DF1E'],
+    ['HTML5', 'html5', 'E34F26'],
+    ['CSS3', 'css3', '1572B6', 'https://api.iconify.design/simple-icons/css3.svg?color=%231572B6'],
+    ['Laravel', 'laravel', 'FF2D20'],
+    ['Node.js', 'nodedotjs', '5FA04E'],
+    ['CodeIgniter', 'codeigniter', 'EF4223'],
+    ['Bootstrap', 'bootstrap', '7952B3'],
+    ['Tailwind CSS', 'tailwindcss', '06B6D4'],
+    ['React', 'react', '61DAFB'],
+    ['Angular', 'angular', 'DD0031'],
+    ['MySQL', 'mysql', '4479A1'],
+    ['PostgreSQL', 'postgresql', '4169E1'],
+    ['phpMyAdmin', 'phpmyadmin', '6C78AF'],
+    ['Microsoft Excel', 'microsoftexcel', '217346', 'https://api.iconify.design/simple-icons/microsoftexcel.svg?color=%23217346'],
+    ['Visual Studio Code', 'visualstudiocode', '007ACC', 'https://api.iconify.design/simple-icons/visualstudiocode.svg?color=%23007ACC'],
+    ['Git', 'git', 'F05032'],
+    ['GitHub', 'github', '000000'],
+    ['Docker', 'docker', '2496ED'],
+    ['GitHub Actions', 'githubactions', '2088FF'],
+    ['Vercel', 'vercel', '000000'],
+    ['Render', 'render', '46E3B7'],
+    ['ChatGPT', 'openai', '000000', 'https://api.iconify.design/simple-icons/openai.svg?color=%23000000'],
+    ['Claude', 'claude', 'D97757'],
+    ['Antigravity', '', '4285F4', 'https://antigravity.google/assets/image/brand/antigravity-icon__full-color.svg'],
+    ['Qoder', '', '2DD4A0', 'https://qoder.com/favIcon.svg'],
+    ['Canva', 'canva', '00C4CC', 'https://api.iconify.design/simple-icons/canva.svg?color=%2300C4CC'],
+    ['CapCut', 'capcut', '000000', 'https://api.iconify.design/hugeicons/capcut.svg?color=%23000000'],
+    ['Adobe Creative Cloud', 'adobecreativecloud', 'DA1F26', 'https://api.iconify.design/simple-icons/adobecreativecloud.svg?color=%23DA1F26'],
+    ['DaVinci Resolve', 'davinciresolve', '000000'],
+    ['Blender', 'blender', 'E87D0D'],
+    ['Shopify', 'shopify', '7AB55C'],
+];
+const homeTechBubbles = [];
+const homeTechPrefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const projectsHead = projectsView?.querySelector('.projects-head');
 const projectIsland = projectsView?.querySelector('.project-island');
 const projectCategories = projectsView ? [...projectsView.querySelectorAll('.project-category')] : [];
@@ -37,6 +77,13 @@ const scrollStorageKey = 'kyenoport:last-scroll';
 let transitionTimer;
 let workplaceCarouselTimer = null;
 let workplaceSlideIndex = 0;
+let homeTechAnimationFrame = null;
+let homeTechElapsed = 0;
+let homeTechPacked = true;
+let homeTechBurstStartedAt = 0;
+let homeTechClusterButton = null;
+let homeTechBubbleTooltip = null;
+let homeTechBubbleTooltipName = null;
 
 function syncMobileProjectPagination() {
     if (!projectPagination) {
@@ -68,6 +115,384 @@ function syncWorkplaceCarousel(view) {
         : null;
 }
 
+function getHomeTechBubbleSize() {
+    const minDimension = Math.min(homeTechBubbleField.clientWidth, homeTechBubbleField.clientHeight);
+    const baseSize = window.innerWidth <= 650 ? 42 : Math.min(70, Math.max(52, minDimension * 0.075));
+    return baseSize;
+}
+
+function getHomeTechClusterLayout() {
+    const width = homeTechBubbleField.clientWidth;
+    const height = homeTechBubbleField.clientHeight;
+
+    return {
+        x: width * 0.68,
+        y: height,
+        radius: width * (window.innerWidth <= 650 ? 0.5 : 0.4),
+    };
+}
+
+function placeHomeTechBubble(bubble, placed) {
+    const width = homeTechBubbleField.clientWidth;
+    const height = homeTechBubbleField.clientHeight;
+    const maxX = Math.max(0, width - bubble.size);
+    const maxY = Math.max(0, height - bubble.size - 8);
+
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+        bubble.x = Math.random() * maxX;
+        bubble.y = Math.random() * maxY;
+        const overlaps = placed.some((other) => Math.hypot(other.x - bubble.x, other.y - bubble.y) < (other.size + bubble.size) * 0.58);
+        if (!overlaps) {
+            break;
+        }
+    }
+
+    bubble.element.style.transform = `translate3d(${bubble.x}px, ${bubble.y}px, 0)`;
+}
+
+function placeHomeTechBubbles() {
+    if (!homeTechBubbleField) {
+        return;
+    }
+
+    homeTechBubbles.forEach((bubble) => {
+        bubble.size = getHomeTechBubbleSize() * bubble.scale;
+        bubble.element.style.width = `${bubble.size}px`;
+        bubble.element.style.height = `${bubble.size}px`;
+    });
+
+    if (homeTechPacked) {
+        const cluster = getHomeTechClusterLayout();
+        const diameter = cluster.radius * 2;
+        homeTechClusterButton.style.width = `${diameter}px`;
+        homeTechClusterButton.style.height = `${diameter}px`;
+        homeTechClusterButton.style.left = `${cluster.x - cluster.radius}px`;
+        homeTechClusterButton.style.top = `${cluster.y - cluster.radius}px`;
+
+        homeTechBubbles.forEach((bubble, index) => {
+            const packedSize = bubble.size * 0.55;
+            const inset = packedSize / 2 + 12;
+            const maxDistance = cluster.radius - inset;
+            const angleOffset = Math.asin(Math.min(0.99, inset / maxDistance));
+            const angleRange = Math.PI - 2 * angleOffset;
+            const angle = Math.PI + angleOffset + ((index * 2.39996) % angleRange);
+            const minDistance = inset / Math.abs(Math.sin(angle));
+            const spread = Math.sqrt((index + 0.5) / homeTechBubbles.length);
+            const distance = minDistance + (maxDistance - minDistance) * spread;
+            bubble.x = cluster.x + Math.cos(angle) * distance - bubble.size / 2;
+            bubble.y = cluster.y + Math.sin(angle) * distance - bubble.size / 2;
+            bubble.element.classList.add('is-packed');
+            bubble.element.disabled = true;
+            bubble.element.setAttribute('aria-hidden', 'true');
+            bubble.element.style.transform = `translate3d(${bubble.x}px, ${bubble.y}px, 0) scale(.55)`;
+        });
+        return;
+    }
+
+    const placed = [];
+
+    homeTechBubbles.forEach((bubble) => {
+        bubble.element.classList.remove('is-packed');
+        bubble.element.removeAttribute('aria-hidden');
+        bubble.element.disabled = bubble.dead;
+        placeHomeTechBubble(bubble, placed);
+        placed.push(bubble);
+    });
+}
+
+function createHomeTechBubbles() {
+    if (!homeTechBubbleField) {
+        return;
+    }
+
+    homeTechBubbleTooltip = document.createElement('span');
+    homeTechBubbleTooltip.className = 'home-tech-tooltip';
+    homeTechBubbleTooltip.setAttribute('aria-hidden', 'true');
+    document.body.append(homeTechBubbleTooltip);
+
+    const fragment = document.createDocumentFragment();
+    homeTechClusterButton = document.createElement('button');
+    homeTechClusterButton.type = 'button';
+    homeTechClusterButton.className = 'home-tech-cluster';
+    homeTechClusterButton.setAttribute('aria-label', 'Release the technology stack');
+    homeTechClusterButton.title = 'Release the technology stack';
+    homeTechClusterButton.addEventListener('click', releaseHomeTechStack);
+    fragment.append(homeTechClusterButton);
+
+    homeTechStack.forEach(([name, slug, color, iconUrl]) => {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'home-tech-bubble';
+        element.dataset.name = name;
+        element.setAttribute('aria-label', `Pop ${name} bubble`);
+        element.setAttribute('aria-hidden', 'true');
+        element.disabled = true;
+        const showTooltip = (x, y) => {
+            homeTechBubbleTooltipName = name;
+            homeTechBubbleTooltip.textContent = name;
+            homeTechBubbleTooltip.classList.add('is-visible');
+
+            const tooltipRect = homeTechBubbleTooltip.getBoundingClientRect();
+            const left = Math.max(8, Math.min(x + 12, window.innerWidth - tooltipRect.width - 8));
+            const aboveTop = y - tooltipRect.height - 12;
+            const top = aboveTop >= 8 ? aboveTop : Math.min(y + 16, window.innerHeight - tooltipRect.height - 8);
+            homeTechBubbleTooltip.style.left = `${left}px`;
+            homeTechBubbleTooltip.style.top = `${top}px`;
+        };
+        const hideTooltip = () => {
+            if (homeTechBubbleTooltipName === name) {
+                homeTechBubbleTooltipName = null;
+                homeTechBubbleTooltip.classList.remove('is-visible');
+            }
+        };
+        element.addEventListener('pointerenter', (event) => showTooltip(event.clientX, event.clientY));
+        element.addEventListener('pointermove', (event) => {
+            if (homeTechBubbleTooltipName === name) {
+                showTooltip(event.clientX, event.clientY);
+            }
+        });
+        element.addEventListener('pointerleave', hideTooltip);
+        element.addEventListener('focus', () => {
+            const rect = element.getBoundingClientRect();
+            showTooltip(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        });
+        element.addEventListener('blur', hideTooltip);
+
+        if (slug || iconUrl) {
+            const image = document.createElement('img');
+            image.alt = '';
+            image.decoding = 'async';
+            image.src = iconUrl || `https://cdn.simpleicons.org/${slug}/${color}`;
+            image.addEventListener('error', () => {
+                const monogram = document.createElement('span');
+                monogram.className = 'home-tech-bubble-monogram';
+                monogram.textContent = name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+                element.replaceChildren(monogram);
+            }, { once: true });
+            element.append(image);
+        } else {
+            const monogram = document.createElement('span');
+            monogram.className = 'home-tech-bubble-monogram';
+            monogram.textContent = name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+            element.append(monogram);
+        }
+
+        const scale = 0.82 + Math.random() * 0.36;
+        const bubble = {
+            element,
+            scale,
+            size: 0,
+            x: 0,
+            y: 0,
+            vx: (0.15 + Math.random() * 0.25) * (Math.random() < 0.5 ? -1 : 1),
+            vy: (0.15 + Math.random() * 0.25) * (Math.random() < 0.5 ? -1 : 1),
+            phase: Math.random() * Math.PI * 2,
+            dead: false,
+            releasing: false,
+        };
+        element.classList.add('is-packed');
+        element.addEventListener('click', () => {
+            if (!homeTechPacked) {
+                popHomeTechBubble(bubble);
+            }
+        });
+        homeTechBubbles.push(bubble);
+        fragment.append(element);
+    });
+
+    homeTechBubbleField.append(fragment);
+    placeHomeTechBubbles();
+}
+
+function releaseHomeTechStack() {
+    if (!homeTechPacked || !homeTechClusterButton) {
+        return;
+    }
+
+    homeTechPacked = false;
+    document.dispatchEvent(new CustomEvent('kyeno:tech-stack-pop', {
+        detail: { cluster: homeTechClusterButton },
+    }));
+    homeTechBurstStartedAt = performance.now();
+    homeTechClusterButton.disabled = true;
+    homeTechClusterButton.classList.add('is-popping');
+
+    const placed = [];
+    homeTechBubbles.forEach((bubble) => {
+        bubble.fromX = bubble.x;
+        bubble.fromY = bubble.y;
+        bubble.element.classList.remove('is-packed');
+        bubble.element.removeAttribute('aria-hidden');
+        bubble.element.disabled = false;
+        bubble.releaseDelay = Math.random() * 180;
+
+        bubble.releasing = true;
+        placeHomeTechBubble(bubble, placed);
+        bubble.toX = bubble.x;
+        bubble.toY = bubble.y;
+        placed.push({ x: bubble.toX, y: bubble.toY, size: bubble.size });
+
+        bubble.x = bubble.fromX;
+        bubble.y = bubble.fromY;
+        bubble.element.style.transform = `translate3d(${bubble.x}px, ${bubble.y}px, 0) scale(.55)`;
+    });
+
+    if (homeTechPrefersReducedMotion.matches) {
+        homeTechBubbles.forEach((bubble) => {
+            bubble.x = bubble.toX;
+            bubble.y = bubble.toY;
+            bubble.releasing = false;
+            bubble.element.style.transform = `translate3d(${bubble.x}px, ${bubble.y}px, 0)`;
+        });
+        homeTechClusterButton.remove();
+        homeTechClusterButton = null;
+        return;
+    }
+
+    window.setTimeout(() => {
+        homeTechClusterButton?.remove();
+        homeTechClusterButton = null;
+    }, 400);
+}
+
+function popHomeTechBubble(bubble) {
+    if (bubble.dead || homeTechPacked) {
+        return;
+    }
+
+    if (homeTechBubbleTooltipName === bubble.element.dataset.name) {
+        homeTechBubbleTooltipName = null;
+        homeTechBubbleTooltip.classList.remove('is-visible');
+    }
+
+    bubble.dead = true;
+    bubble.releasing = false;
+    bubble.element.disabled = true;
+    bubble.element.classList.remove('is-packed');
+    bubble.element.classList.add('is-popping');
+    document.dispatchEvent(new CustomEvent('kyeno:tech-bubble-pop', {
+        detail: { bubble: bubble.element, name: bubble.element.dataset.name },
+    }));
+
+    if (!homeTechPrefersReducedMotion.matches) {
+        const fieldRect = homeTechBubbleField.getBoundingClientRect();
+        const bubbleRect = bubble.element.getBoundingClientRect();
+        const centerX = bubbleRect.left - fieldRect.left + bubbleRect.width / 2;
+        const centerY = bubbleRect.top - fieldRect.top + bubbleRect.height / 2;
+
+        for (let index = 0; index < 10; index += 1) {
+            const particle = document.createElement('i');
+            const angle = (index / 10) * Math.PI * 2;
+            const distance = bubble.size * (0.6 + Math.random() * 0.5);
+            particle.className = 'home-tech-bubble-particle';
+            particle.setAttribute('aria-hidden', 'true');
+            particle.style.left = `${centerX}px`;
+            particle.style.top = `${centerY}px`;
+            particle.style.setProperty('--particle-x', `${Math.cos(angle) * distance}px`);
+            particle.style.setProperty('--particle-y', `${Math.sin(angle) * distance}px`);
+            homeTechBubbleField.append(particle);
+            particle.addEventListener('animationend', () => particle.remove(), { once: true });
+        }
+    } else {
+        bubble.element.hidden = true;
+    }
+
+    window.setTimeout(() => {
+        const placed = homeTechBubbles.filter((other) => other !== bubble && !other.dead);
+        placeHomeTechBubble(bubble, placed);
+        bubble.element.hidden = false;
+        bubble.element.disabled = false;
+        bubble.element.classList.remove('is-popping');
+        bubble.dead = false;
+        bubble.element.classList.add('is-spawning');
+        window.setTimeout(() => bubble.element.classList.remove('is-spawning'), 500);
+    }, 3000);
+}
+
+function animateHomeTechBubbles() {
+    const homeView = document.getElementById('home');
+    if (!homeTechBubbleField || !homeView?.classList.contains('active') || document.hidden || homeTechPrefersReducedMotion.matches) {
+        homeTechAnimationFrame = null;
+        return;
+    }
+
+    homeTechElapsed += 0.016;
+    const maxX = homeTechBubbleField.clientWidth;
+    const maxY = homeTechBubbleField.clientHeight;
+    const now = performance.now();
+
+    if (homeTechPacked) {
+        if (homeTechClusterButton) {
+            homeTechClusterButton.style.transform = `translate3d(0, ${Math.sin(homeTechElapsed) * 4}px, 0)`;
+        }
+        homeTechBubbles.forEach((bubble) => {
+            const floatX = Math.sin(homeTechElapsed * 2 + bubble.phase) * 3;
+            const floatY = Math.cos(homeTechElapsed * 2.3 + bubble.phase) * 3;
+            bubble.element.style.transform = `translate3d(${bubble.x + floatX}px, ${bubble.y + floatY}px, 0) scale(.55)`;
+        });
+
+        homeTechAnimationFrame = window.requestAnimationFrame(animateHomeTechBubbles);
+        return;
+    }
+
+    homeTechBubbles.forEach((bubble) => {
+        if (bubble.dead || bubble.element.hidden) {
+            return;
+        }
+
+        if (bubble.releasing) {
+            const progress = Math.min(1, Math.max(0, (now - homeTechBurstStartedAt - bubble.releaseDelay) / 1100));
+            const eased = 1 - Math.pow(1 - progress, 3);
+            bubble.x = bubble.fromX + (bubble.toX - bubble.fromX) * eased;
+            bubble.y = bubble.fromY + (bubble.toY - bubble.fromY) * eased;
+            bubble.element.style.transform = `translate3d(${bubble.x}px, ${bubble.y}px, 0) scale(${0.55 + 0.45 * eased})`;
+
+            if (progress === 1) {
+                bubble.releasing = false;
+            }
+            return;
+        }
+
+        const boundX = Math.max(0, maxX - bubble.size);
+        const boundY = Math.max(0, maxY - bubble.size - 8);
+        bubble.x += bubble.vx;
+        bubble.y += bubble.vy;
+
+        if (bubble.x < 0 || bubble.x > boundX) {
+            bubble.vx *= -1;
+            bubble.x = Math.min(Math.max(bubble.x, 0), boundX);
+        }
+        if (bubble.y < 0 || bubble.y > boundY) {
+            bubble.vy *= -1;
+            bubble.y = Math.min(Math.max(bubble.y, 0), boundY);
+        }
+
+        const float = Math.sin(homeTechElapsed * 1.4 + bubble.phase) * 5;
+        bubble.element.style.transform = `translate3d(${bubble.x}px, ${bubble.y + float}px, 0)`;
+    });
+
+    homeTechAnimationFrame = window.requestAnimationFrame(animateHomeTechBubbles);
+}
+
+function syncHomeTechBubbleAnimation(view = null) {
+    const homeIsActive = view ? view.id === 'home' : document.getElementById('home')?.classList.contains('active');
+    const shouldAnimate = homeIsActive && !document.hidden && !homeTechPrefersReducedMotion.matches;
+
+    if (shouldAnimate && homeTechAnimationFrame === null) {
+        homeTechAnimationFrame = window.requestAnimationFrame(animateHomeTechBubbles);
+    } else if (!shouldAnimate && homeTechAnimationFrame !== null) {
+        window.cancelAnimationFrame(homeTechAnimationFrame);
+        homeTechAnimationFrame = null;
+    }
+}
+
+createHomeTechBubbles();
+document.dispatchEvent(new Event('kyeno:tech-stack-ready'));
+window.addEventListener('resize', placeHomeTechBubbles);
+document.addEventListener('visibilitychange', () => syncHomeTechBubbleAnimation());
+homeTechPrefersReducedMotion.addEventListener('change', () => syncHomeTechBubbleAnimation());
+syncHomeTechBubbleAnimation();
+
 workplaceSlideNext?.addEventListener('click', advanceWorkplaceSlide);
 
 function syncNavigation(view) {
@@ -78,6 +503,7 @@ function syncNavigation(view) {
     });
     updateMenuIcon(view);
     syncMobileProjectPagination();
+    syncHomeTechBubbleAnimation(view);
 }
 
 function updateMenuIcon(view) {
@@ -437,7 +863,7 @@ const inquiryFormPanel = inquiryModal?.querySelector('.inquiry-form-panel');
 const inquiryReviewPanel = inquiryModal?.querySelector('.inquiry-review-panel');
 const inquiryStatusPanel = inquiryModal?.querySelector('.inquiry-status-panel');
 const inquiryType = inquiryForm?.elements.namedItem('inquiry_type');
-const inquirySubject = inquiryForm?.elements.namedItem('_subject');
+const inquirySubmissionToken = inquiryForm?.elements.namedItem('submission_token');
 const serviceCategory = inquiryForm?.elements.namedItem('service_category');
 const specificService = inquiryForm?.elements.namedItem('specific_service');
 const customService = inquiryForm?.elements.namedItem('custom_service');
@@ -449,6 +875,10 @@ const inquiryConfirm = inquiryModal?.querySelector('[data-inquiry-confirm]');
 const inquiryErrors = inquiryModal ? [...inquiryModal.querySelectorAll('.inquiry-error')] : [];
 let inquirySubmitting = false;
 let inquiryLastTrigger = null;
+
+function capitalizeNameInitials(value) {
+    return value.replace(/(^|[\s'’\-])(\p{L})/gu, (match, separator, initial) => `${separator}${initial.toUpperCase()}`);
+}
 
 const cvModal = document.getElementById('cv-modal');
 const cvPreviewButton = document.getElementById('cv-preview-button');
@@ -581,6 +1011,9 @@ function updateServiceFields() {
 
 function resetInquiry() {
     inquiryForm?.reset();
+    if (inquirySubmissionToken && window.crypto?.randomUUID) {
+        inquirySubmissionToken.value = window.crypto.randomUUID();
+    }
     inquiryType.value = inquiryLastTrigger?.dataset.inquiryType || 'General Inquiry';
     updateServiceFields();
     setInquiryError('');
@@ -620,16 +1053,20 @@ function inquiryFormValues() {
     const specific = String(data.get('specific_service') || '');
     const custom = String(data.get('custom_service') || '');
     return {
-        full_name: String(data.get('full_name') || ''),
+        full_name: capitalizeNameInitials(String(data.get('full_name') || '')),
         email: String(data.get('email') || ''),
+        contact_number: String(data.get('contact_number') || ''),
+        company: String(data.get('company') || ''),
         inquiry_type: String(data.get('inquiry_type') || ''),
         service_category: category,
         specific_service: category === 'Others' ? '' : specific,
         custom_service: category === 'Others' ? custom : '',
+        project_title: String(data.get('project_title') || ''),
         service: category === 'Others' ? custom : specific,
         budget: String(data.get('budget') || ''),
         timeline: String(data.get('timeline') || ''),
         description: String(data.get('description') || ''),
+        requirements: String(data.get('requirements') || ''),
     };
 }
 
@@ -640,13 +1077,17 @@ function renderInquiryReview(values) {
     const labels = [
         ['Full Name', values.full_name],
         ['Email Address', values.email],
+        ['Contact Number', values.contact_number || 'Not provided'],
+        ['Company', values.company || 'Not provided'],
         ['Inquiry Type', values.inquiry_type],
         ['Service Category', values.service_category],
         ['Specific Service', values.specific_service || 'Not applicable'],
         ['Describe Your Service', values.custom_service || 'Not applicable'],
+        ['Project Title', values.project_title || 'Not provided'],
         ['Project Budget', values.budget || 'Not specified'],
         ['Project Timeline', values.timeline || 'Not specified'],
         ['Project Description', values.description],
+        ['Project Requirements', values.requirements || 'Not provided'],
     ];
     inquiryReview.replaceChildren();
     labels.forEach(([label, value]) => {
@@ -687,7 +1128,6 @@ inquiryConfirm?.addEventListener('click', async () => {
     inquiryConfirm.disabled = true;
     inquiryConfirm.setAttribute('aria-busy', 'true');
     setInquiryError('');
-    inquirySubject.value = `Portfolio inquiry: ${inquiryType.value}`;
     try {
         const response = await fetch(inquiryForm.action, {
             method: 'POST',
@@ -695,10 +1135,13 @@ inquiryConfirm?.addEventListener('click', async () => {
             headers: { Accept: 'application/json' },
         });
         if (!response.ok) {
-            throw new Error('The inquiry could not be sent.');
+            const result = await response.json().catch(() => ({}));
+            const validationErrors = Object.values(result.errors || {}).flat();
+            throw new Error(validationErrors[0] || result.message || 'The inquiry could not be sent.');
         }
-        inquiryStatusMessage.textContent = 'Your message is on its way. I’ll be in touch as soon as possible.';
+        inquiryStatusMessage.textContent = 'Your inquiry was received. Email notifications are processing.';
         showInquiryPanel(inquiryStatusPanel);
+        response.json().catch(() => {});
     } catch (error) {
         setInquiryError(error instanceof Error ? error.message : 'The inquiry could not be sent. Please try again.');
         inquirySubmitting = false;
