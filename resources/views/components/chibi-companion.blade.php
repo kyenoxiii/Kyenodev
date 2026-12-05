@@ -8,6 +8,6 @@
         fetchpriority="high"
     >
     <div class="kyeno-chibi__dialogue" role="status" aria-live="polite">
-        Hey! Don't pop the bubble I'm sitting on!
+        <span class="kyeno-chibi__dialogue-text">Hey! Don't pop the bubble I'm sleeping on!</span>
     </div>
 </div>

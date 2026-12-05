@@ -52,15 +52,16 @@
 }
 
 .kyeno-chibi__dialogue {
+    isolation: isolate;
     position: absolute;
     top: 45%;
     right: auto;
     bottom: auto;
-    left: calc(100% - 9.4% + 2.5px);
+    left: calc(100% - 9.4% - 8px);
     width: var(--kyeno-chibi-dialogue-width, min(460px, calc(100vw - 32px)));
     padding: var(--kyeno-chibi-dialogue-padding-y, 22px) var(--kyeno-chibi-dialogue-padding-x, 28px);
-    border: 1px solid rgba(255, 255, 255, .18);
-    border-radius: 24px 24px 24px 6px;
+    border: 1px solid rgba(255, 255, 255, .24);
+    border-radius: 12% 13% 11% 10% / 24% 26% 22% 24%;
     background: var(--forest);
     box-shadow: 0 10px 24px rgba(20, 40, 30, .14);
     color: #fff;
@@ -69,22 +70,28 @@
     line-height: 1.45;
     overflow-wrap: anywhere;
     opacity: 1;
-    transform: translateY(-50%) scale(.75);
+    transform: translate(
+        var(--kyeno-chibi-dialogue-proximity-shift-x, 0px),
+        calc(-50% + var(--kyeno-chibi-dialogue-shift-y, 0px))
+    ) scale(.75);
     transform-origin: left center;
     transition: opacity .2s ease;
 }
 
-.kyeno-chibi__dialogue::after {
-    position: absolute;
-    top: calc(50% - 8px);
-    left: -8px;
-    width: 16px;
-    height: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, .18);
-    border-left: 1px solid rgba(255, 255, 255, .18);
-    background: var(--forest);
-    content: "";
-    transform: rotate(45deg);
+.kyeno-chibi__dialogue[data-pointer-corner="top-left"] {
+    border-top-left-radius: 3px;
+}
+
+.kyeno-chibi__dialogue[data-pointer-corner="top-right"] {
+    border-top-right-radius: 3px;
+}
+
+.kyeno-chibi__dialogue[data-pointer-corner="bottom-right"] {
+    border-bottom-right-radius: 3px;
+}
+
+.kyeno-chibi__dialogue[data-pointer-corner="bottom-left"] {
+    border-bottom-left-radius: 3px;
 }
 
 .kyeno-chibi__dialogue[hidden] {
@@ -92,15 +99,33 @@
 }
 
 .kyeno-chibi__dialogue--left {
-    right: calc(100% + 10px);
+    right: calc(100% + 4px);
     left: auto;
-    transform-origin: right center;
 }
 
-.kyeno-chibi__dialogue--left::after {
-    right: -8px;
-    left: auto;
-    transform: rotate(45deg) scaleX(-1);
+.kyeno-chibi__dialogue--upper-right {
+    top: -12%;
+}
+
+.kyeno-chibi__dialogue--above {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    transform: translate(
+        calc(-50% + var(--kyeno-chibi-dialogue-shift-x, 0px)),
+        var(--kyeno-chibi-dialogue-shift-y, 0px)
+    ) scale(.75);
+    transform-origin: center bottom;
+}
+
+.kyeno-chibi__dialogue--sleeping-z {
+    top: auto;
+    right: auto;
+    bottom: var(--kyeno-chibi-dialogue-sleeping-z-bottom, 0px);
+    left: var(--kyeno-chibi-dialogue-sleeping-z-left, 0px);
+    transform: scale(.75);
+    transform-origin: left bottom;
 }
 
 .kyeno-chibi--falling {

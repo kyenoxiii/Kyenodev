@@ -39,7 +39,6 @@
             <div id="home-tech-bubbles" class="home-tech-bubbles" role="group" aria-label="Technology stack icons"></div>
             @include('components.chibi-companion')
             <section class="hero content-inner">
-                <div class="hero-top"><span></span><span class="availability">Open to new projects</span></div>
                 <div id="intro-panel" class="video-panel" hidden>
                     <div class="video-panel-head"><h2>Meet Kyle</h2><button id="intro-close" class="video-close" type="button" aria-label="Close introduction"><i data-lucide="x"></i></button></div>
                     <p class="video-note">Introduction video coming soon. Reach out to start a conversation.</p>
