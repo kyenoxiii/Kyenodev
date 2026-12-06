@@ -1,0 +1,619 @@
+.kyeno-typing-modal {
+    --text: var(--theme-primary-text);
+    --muted: var(--theme-muted-text);
+    --line: var(--theme-border);
+    --blue: var(--theme-focus);
+    position: fixed;
+    z-index: 3200;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: 22px;
+    background: var(--theme-modal-overlay);
+    color: var(--text);
+    color-scheme: inherit;
+    font-family: Figtree, Arial, sans-serif;
+}
+
+.kyeno-typing-modal[hidden],
+.kyeno-typing-modal .modal[hidden] {
+    display: none;
+}
+
+.kyeno-typing-modal *,
+.kyeno-typing-modal *::before,
+.kyeno-typing-modal *::after {
+    box-sizing: border-box;
+}
+
+body.kyeno-typing-open {
+    overflow: hidden !important;
+}
+
+.kyeno-typing-stage {
+    position: relative;
+    isolation: isolate;
+    width: min(1220px, 100%);
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    min-width: 0;
+}
+
+.kyeno-typing-app {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    overflow: auto;
+    padding: 0 0 34px;
+    scrollbar-color: var(--theme-accent) var(--theme-secondary-bg);
+    scrollbar-width: thin;
+}
+
+.kyeno-typing-modal .head {
+    display: none;
+}
+
+.kyeno-typing-modal .glass {
+    border: 1px solid var(--theme-glass-border);
+    background: linear-gradient(135deg, var(--theme-glass-start), var(--theme-glass-end));
+    box-shadow: 0 12px 35px var(--theme-shadow), inset 0 1px rgba(255, 255, 255, .06);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.kyeno-typing-modal button {
+    border: 1px solid transparent;
+    color: var(--text);
+    cursor: pointer;
+    font: 600 14px Figtree, sans-serif;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.kyeno-typing-app button:hover {
+    transform: translateY(-1px);
+}
+
+.kyeno-typing-modal button:focus-visible,
+.kyeno-typing-modal [tabindex]:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+}
+
+.kyeno-typing-modal #typing-arena:focus-visible {
+    outline: none;
+}
+
+.kyeno-typing-modal .controls {
+    order: 0;
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0 auto 32px;
+    border: 0;
+    border-radius: 0;
+    padding: 5px 8px;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.kyeno-typing-modal .seg {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border-radius: 5px;
+    padding: 2px;
+    background: transparent;
+}
+
+.kyeno-typing-modal .seg button {
+    border-radius: 5px;
+    padding: 7px 10px;
+    background: transparent;
+    color: var(--theme-muted-text);
+    font: 500 11px "IBM Plex Mono", monospace;
+    letter-spacing: .04em;
+}
+
+.kyeno-typing-modal .seg button.active {
+    background: var(--theme-nav-active);
+    color: var(--theme-primary-text);
+    box-shadow: inset 0 0 0 1px var(--theme-border);
+}
+
+.kyeno-typing-modal .tog {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px;
+    background: transparent;
+    color: var(--theme-muted-text);
+    font: 500 11px "IBM Plex Mono", monospace;
+}
+
+.kyeno-typing-modal .sw {
+    position: relative;
+    width: 29px;
+    height: 16px;
+    border-radius: 20px;
+    background: var(--theme-border);
+    transition: background .2s ease;
+}
+
+.kyeno-typing-modal .sw::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--theme-accent);
+    content: "";
+    transition: left .2s ease, background .2s ease;
+}
+
+.kyeno-typing-modal .tog[aria-pressed="true"] .sw {
+    background: var(--theme-accent);
+}
+
+.kyeno-typing-modal .tog[aria-pressed="true"] .sw::after {
+    left: 16px;
+    background: var(--theme-button-bg);
+}
+
+.kyeno-typing-modal .btn {
+    border: 0;
+    border-radius: 5px;
+    padding: 7px 9px;
+    background: transparent;
+    color: var(--theme-secondary-text);
+    font: 500 11px "IBM Plex Mono", monospace;
+}
+
+.kyeno-typing-modal .btn:hover {
+    background: var(--theme-nav-hover);
+    color: var(--theme-primary-text);
+    box-shadow: none;
+}
+
+.kyeno-typing-modal .btn.primary {
+    background: var(--theme-button-bg);
+    color: var(--theme-button-text);
+}
+
+.kyeno-typing-modal .btn.primary:hover {
+    background: var(--theme-button-bg);
+}
+
+.kyeno-typing-modal .muted,
+.kyeno-typing-modal .lvl-desc {
+    display: none;
+}
+
+.kyeno-typing-modal .stats {
+    order: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 42px;
+    margin: 0 auto 28px;
+}
+
+.kyeno-typing-modal .stat,
+.kyeno-typing-modal .stat.time {
+    display: flex;
+    min-width: 54px;
+    min-height: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.kyeno-typing-modal .stat span {
+    color: var(--theme-muted-text);
+    font: 10px "IBM Plex Mono", monospace;
+    letter-spacing: .13em;
+}
+
+.kyeno-typing-modal .stat b {
+    color: var(--theme-primary-text);
+    font: 500 30px / 1.1 "IBM Plex Mono", monospace;
+    white-space: nowrap;
+}
+
+.kyeno-typing-modal .stat:nth-child(1) { order: 3; }
+.kyeno-typing-modal .stat:nth-child(2) { order: 1; }
+.kyeno-typing-modal .stat:nth-child(3) { order: 2; }
+.kyeno-typing-modal .stat:nth-child(n + 4) { display: none; }
+
+.kyeno-typing-modal .prog {
+    order: 2;
+    width: min(900px, 100%);
+    height: 1px;
+    overflow: hidden;
+    margin: 0 auto 18px;
+    background: transparent;
+}
+
+.kyeno-typing-modal .prog i {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--theme-typing-progress);
+    transition: width .2s;
+}
+
+.kyeno-typing-modal .arena {
+    order: 3;
+    width: min(1220px, 100%);
+    height: 116px;
+    overflow: hidden;
+    margin: 0 auto 26px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: text;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.kyeno-typing-modal .text {
+    max-height: 100%;
+    overflow: hidden;
+    color: var(--theme-typing-passage);
+    font: 400 clamp(17px, 2vw, 25px) / 1.9 "IBM Plex Mono", monospace;
+    letter-spacing: 0;
+    text-align: left;
+    word-break: break-word;
+}
+
+.kyeno-typing-modal .text span.correct { color: var(--theme-primary-text); }
+
+.kyeno-typing-modal .text span.incorrect {
+    color: var(--theme-typing-wrong);
+}
+
+.kyeno-typing-modal .text span.current {
+    margin-left: -2px;
+    border-left: 2px solid var(--theme-typing-ring-fill);
+    animation: kyeno-typing-caret 1s steps(2) infinite;
+}
+
+@keyframes kyeno-typing-caret {
+    50% { border-color: transparent; }
+}
+
+.kyeno-typing-modal .hint {
+    display: none !important;
+}
+
+.kyeno-typing-modal .kb-wrap {
+    order: 4;
+    width: min(820px, 100%);
+    margin: 0 auto;
+}
+
+.kyeno-typing-modal .kb {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 5px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.kyeno-typing-modal .key-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+}
+
+.kyeno-typing-modal .key {
+    display: flex;
+    min-width: 0;
+    max-width: none;
+    height: 43px;
+    flex: 1;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border: 1px solid var(--theme-typing-key-border);
+    border-radius: 11px;
+    padding: 0 2px;
+    background: var(--theme-typing-key-bg);
+    box-shadow: inset 0 1px 0 var(--theme-glass-highlight), 0 2px 4px var(--theme-shadow-strong);
+    color: var(--theme-typing-key-text);
+    font: 12px "IBM Plex Mono", monospace;
+    text-align: center;
+    text-shadow: none;
+    overflow-wrap: anywhere;
+    line-height: 1;
+}
+
+.kyeno-typing-modal .key.wide { flex: 1.65; }
+
+.kyeno-typing-modal .key.space {
+    height: 43px;
+    max-width: 300px;
+    flex: 0 1 300px;
+    margin: 0 auto;
+    border-radius: 10px;
+    font-size: 10px;
+    letter-spacing: .15em;
+}
+
+.kyeno-typing-modal .key .shifted {
+    color: var(--theme-secondary-text);
+    font-size: 9px;
+    line-height: 1;
+}
+
+.kyeno-typing-modal .key.pressed {
+    transform: translateY(1px);
+    background: var(--theme-typing-key-active);
+    box-shadow: inset 0 1px 5px var(--theme-shadow-strong);
+    color: var(--theme-typing-key-active-text);
+}
+
+.kyeno-typing-modal .close {
+    position: absolute;
+    z-index: 30;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid var(--theme-border);
+    border-radius: 50%;
+    background: var(--theme-card-bg);
+    color: var(--theme-primary-text);
+    box-shadow: 0 6px 20px var(--theme-shadow-strong);
+}
+
+.kyeno-typing-modal .close:hover {
+    transform: scale(1.05);
+    background: var(--theme-nav-hover);
+}
+
+.kyeno-typing-modal .close svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+.kyeno-typing-modal .modal {
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow-y: auto;
+    padding: 22px;
+    background: var(--theme-backdrop);
+    backdrop-filter: blur(13px);
+    -webkit-backdrop-filter: blur(13px);
+}
+
+.kyeno-typing-modal .sheet {
+    width: min(650px, 100%);
+    border: 1px solid var(--theme-border);
+    border-radius: 24px;
+    padding: 30px;
+    background: var(--theme-secondary-bg);
+    box-shadow: 0 24px 80px var(--theme-shadow-strong);
+}
+
+.kyeno-typing-modal .eyebrow {
+    margin: 0 0 9px;
+    color: var(--theme-accent);
+    font-size: 11px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+
+.kyeno-typing-modal .sheet h2 {
+    margin: 0 0 18px;
+    font: 700 38px "Bricolage Grotesque", sans-serif;
+    letter-spacing: normal;
+    line-height: 1.1;
+    text-transform: none;
+}
+
+.kyeno-typing-modal .rhero {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin: 8px 0 23px;
+}
+
+.kyeno-typing-modal .ring {
+    position: relative;
+    display: grid;
+    width: 132px;
+    height: 132px;
+    flex: none;
+    place-items: center;
+}
+
+.kyeno-typing-modal .ring svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.kyeno-typing-modal .ring circle {
+    fill: none;
+    stroke-width: 9;
+}
+
+.kyeno-typing-modal .ring circle.rt { stroke: var(--theme-typing-ring-track); }
+
+.kyeno-typing-modal .ring circle.rf {
+    stroke: var(--theme-typing-ring-fill);
+    stroke-linecap: round;
+    stroke-dasharray: 327;
+    stroke-dashoffset: 327;
+    transition: stroke-dashoffset .5s;
+}
+
+.kyeno-typing-modal .ring div {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+.kyeno-typing-modal .ring b {
+    font: 600 36px "Bricolage Grotesque", sans-serif;
+}
+
+.kyeno-typing-modal .ring span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.kyeno-typing-modal .pbflag {
+    display: inline-block;
+    margin-bottom: 9px;
+    border-radius: 20px;
+    padding: 5px 12px;
+    background: var(--theme-button-bg);
+    color: var(--theme-button-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.kyeno-typing-modal .sum {
+    margin: 0;
+    color: var(--theme-secondary-text);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.kyeno-typing-modal .rgrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.kyeno-typing-modal .rbox {
+    min-width: 0;
+    border: 1px solid var(--theme-border);
+    border-radius: 13px;
+    padding: 13px;
+    background: var(--theme-card-bg);
+}
+
+.kyeno-typing-modal .rbox span {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--theme-muted-text);
+    font-size: 11px;
+}
+
+.kyeno-typing-modal .rbox b {
+    font: 600 21px "Bricolage Grotesque", sans-serif;
+    white-space: nowrap;
+}
+
+.kyeno-typing-modal .cta {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+@media (max-width: 700px) {
+    .kyeno-typing-modal { padding: 14px; }
+    .kyeno-typing-stage,
+    .kyeno-typing-app {
+        height: calc(100dvh - 28px);
+        max-height: calc(100dvh - 28px);
+    }
+    .kyeno-typing-modal .controls {
+        gap: 2px;
+        margin-bottom: 28px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .kyeno-typing-modal .stats { gap: 24px; margin-bottom: 24px; }
+    .kyeno-typing-modal .stat b { font-size: 25px; }
+    .kyeno-typing-modal .arena { height: 130px; margin-bottom: 22px; }
+    .kyeno-typing-modal .text { font-size: 16px; line-height: 1.85; }
+    .kyeno-typing-modal .kb-wrap { width: min(620px, 100%); }
+    .kyeno-typing-modal .key { height: 38px; font-size: 10px; }
+    .kyeno-typing-modal .key.space { height: 39px; max-width: 220px; flex-basis: 220px; }
+}
+
+@media (max-width: 520px) {
+    .kyeno-typing-modal .modal { padding: 12px; }
+    .kyeno-typing-modal .sheet { border-radius: 18px; padding: 22px 17px; }
+    .kyeno-typing-modal .sheet h2 { font-size: 32px; }
+    .kyeno-typing-modal .rhero { gap: 16px; }
+    .kyeno-typing-modal .ring { width: 105px; height: 105px; }
+    .kyeno-typing-modal .ring b { font-size: 30px; }
+    .kyeno-typing-modal .rgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kyeno-typing-modal .rbox b { font-size: 19px; }
+    .kyeno-typing-modal .cta .btn { min-width: 120px; flex: 1; }
+}
+
+@media (max-width: 390px) {
+    .kyeno-typing-modal { padding: 12px; }
+    .kyeno-typing-stage,
+    .kyeno-typing-app {
+        height: calc(100dvh - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+    .kyeno-typing-modal .controls { gap: 2px; }
+    .kyeno-typing-modal .seg button { padding: 6px 7px; font-size: 10px; }
+    .kyeno-typing-modal .stats { gap: 18px; }
+    .kyeno-typing-modal .stat b { font-size: 22px; }
+    .kyeno-typing-modal .key-row { gap: 3px; }
+    .kyeno-typing-modal .key {
+        height: 32px;
+        border-radius: 6px;
+        padding: 0 1px;
+        font-size: 8px;
+    }
+    .kyeno-typing-modal .key .shifted { font-size: 7px; }
+    .kyeno-typing-modal .key.space { height: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kyeno-typing-modal .text span.current,
+    .kyeno-typing-modal .ring circle.rf {
+        animation: none;
+        transition: none;
+    }
+}

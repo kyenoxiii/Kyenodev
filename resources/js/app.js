@@ -1,8 +1,31 @@
 import './bootstrap';
 import './components/chibi-companion.js';
+import './components/typing-test.js';
 
 const views = [...document.querySelectorAll('.view')];
 const links = [...document.querySelectorAll('[data-view]')];
+const themeToggle = document.querySelector('[data-theme-toggle]');
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const themeRoot = document.documentElement;
+
+function updateThemeToggleLabel() {
+    const nextTheme = themeRoot.dataset.theme === 'dark' ? 'light' : 'dark';
+    const label = `Switch to ${nextTheme} mode`;
+    themeToggle?.setAttribute('aria-label', label);
+    themeToggle?.setAttribute('title', label);
+}
+
+if (themeToggle) {
+    updateThemeToggleLabel();
+    themeToggle.addEventListener('click', () => {
+        const nextTheme = themeRoot.dataset.theme === 'dark' ? 'light' : 'dark';
+        themeRoot.dataset.theme = nextTheme;
+        themeColorMeta?.setAttribute('content', nextTheme === 'dark' ? '#080808' : '#FFFFFF');
+        updateThemeToggleLabel();
+        window.localStorage.setItem('kyeno-theme', nextTheme);
+    });
+}
+
 const content = document.getElementById('top');
 const layout = document.querySelector('.layout');
 const menuTrigger = document.getElementById('menu-trigger');
@@ -74,6 +97,15 @@ const projectPaginationPlaceholder = projectPagination ? document.createComment(
 projectPagination?.parentNode?.insertBefore(projectPaginationPlaceholder, projectPagination);
 const viewStorageKey = 'kyenoport:last-view';
 const scrollStorageKey = 'kyenoport:last-scroll';
+const homeTechClusterTooltipMessages = [
+    'Psst... pop it! 👀 ',
+    'Go on, pop it! 😏',
+    'I dare you. Pop it! 😈 ',
+    'What are you waiting for? 👀 ',
+    "Don't just stare. Pop it! 😝",
+    'Pop me! Pretty please? 🥺',
+];
+const homeTechClusterTooltipOwner = 'home-tech-cluster';
 let transitionTimer;
 let workplaceCarouselTimer = null;
 let workplaceSlideIndex = 0;
@@ -84,6 +116,10 @@ let homeTechBurstStartedAt = 0;
 let homeTechClusterButton = null;
 let homeTechBubbleTooltip = null;
 let homeTechBubbleTooltipName = null;
+let homeTechClusterTooltipIndex = 0;
+let homeTechClusterTooltipInterval = null;
+let homeTechClusterTooltipTransitionTimer = null;
+let homeTechClusterTooltipPointer = null;
 
 function syncMobileProjectPagination() {
     if (!projectPagination) {
@@ -200,6 +236,85 @@ function placeHomeTechBubbles() {
     });
 }
 
+function positionHomeTechBubbleTooltip(x, y) {
+    if (!homeTechBubbleTooltip) {
+        return;
+    }
+
+    const tooltipRect = homeTechBubbleTooltip.getBoundingClientRect();
+    const left = Math.max(8, Math.min(x + 12, window.innerWidth - tooltipRect.width - 8));
+    const aboveTop = y - tooltipRect.height - 12;
+    const top = aboveTop >= 8 ? aboveTop : Math.min(y + 16, window.innerHeight - tooltipRect.height - 8);
+    homeTechBubbleTooltip.style.left = `${left}px`;
+    homeTechBubbleTooltip.style.top = `${top}px`;
+}
+
+function isHomeTechClusterActive(cluster) {
+    return Boolean(cluster)
+        && homeTechPacked
+        && homeTechClusterButton === cluster
+        && !cluster.disabled
+        && !cluster.classList.contains('is-popping');
+}
+
+function stopHomeTechClusterTooltip() {
+    if (homeTechClusterTooltipInterval !== null) {
+        window.clearInterval(homeTechClusterTooltipInterval);
+        homeTechClusterTooltipInterval = null;
+    }
+
+    if (homeTechClusterTooltipTransitionTimer !== null) {
+        window.clearTimeout(homeTechClusterTooltipTransitionTimer);
+        homeTechClusterTooltipTransitionTimer = null;
+    }
+
+    if (homeTechBubbleTooltipName === homeTechClusterTooltipOwner) {
+        homeTechBubbleTooltipName = null;
+        homeTechBubbleTooltip?.classList.remove('home-tech-tooltip--cluster', 'is-changing', 'is-visible');
+    }
+
+    homeTechClusterTooltipPointer = null;
+    homeTechClusterTooltipIndex = 0;
+}
+
+function showHomeTechClusterTooltip(cluster, event) {
+    if (!isHomeTechClusterActive(cluster) || !homeTechBubbleTooltip) {
+        return;
+    }
+
+    homeTechClusterTooltipPointer = { x: event.clientX, y: event.clientY };
+    if (homeTechClusterTooltipInterval !== null) {
+        positionHomeTechBubbleTooltip(event.clientX, event.clientY);
+        return;
+    }
+
+    homeTechClusterTooltipIndex = 0;
+    homeTechBubbleTooltipName = homeTechClusterTooltipOwner;
+    homeTechBubbleTooltip.classList.add('home-tech-tooltip--cluster');
+    homeTechBubbleTooltip.textContent = homeTechClusterTooltipMessages[homeTechClusterTooltipIndex];
+    positionHomeTechBubbleTooltip(event.clientX, event.clientY);
+    homeTechBubbleTooltip.classList.add('is-visible');
+
+    homeTechClusterTooltipInterval = window.setInterval(() => {
+        if (!isHomeTechClusterActive(cluster) || homeTechBubbleTooltipName !== homeTechClusterTooltipOwner) {
+            stopHomeTechClusterTooltip();
+            return;
+        }
+
+        homeTechClusterTooltipIndex = (homeTechClusterTooltipIndex + 1) % homeTechClusterTooltipMessages.length;
+        homeTechBubbleTooltip.classList.add('is-changing');
+        homeTechBubbleTooltip.textContent = homeTechClusterTooltipMessages[homeTechClusterTooltipIndex];
+        if (homeTechClusterTooltipPointer) {
+            positionHomeTechBubbleTooltip(homeTechClusterTooltipPointer.x, homeTechClusterTooltipPointer.y);
+        }
+
+        homeTechClusterTooltipTransitionTimer = window.setTimeout(() => {
+            homeTechBubbleTooltip?.classList.remove('is-changing');
+            homeTechClusterTooltipTransitionTimer = null;
+        }, 100);
+    }, 2000);
+}
+
 function createHomeTechBubbles() {
     if (!homeTechBubbleField) {
         return;
@@ -217,6 +332,16 @@ function createHomeTechBubbles() {
     homeTechClusterButton.setAttribute('aria-label', 'Release the technology stack');
     homeTechClusterButton.title = 'Release the technology stack';
     homeTechClusterButton.addEventListener('click', releaseHomeTechStack);
+    const clusterButton = homeTechClusterButton;
+    clusterButton.addEventListener('pointerenter', (event) => showHomeTechClusterTooltip(clusterButton, event));
+    clusterButton.addEventListener('pointermove', (event) => {
+        if (homeTechClusterTooltipInterval !== null && isHomeTechClusterActive(clusterButton)) {
+            homeTechClusterTooltipPointer = { x: event.clientX, y: event.clientY };
+            positionHomeTechBubbleTooltip(event.clientX, event.clientY);
+        }
+    });
+    clusterButton.addEventListener('pointerleave', stopHomeTechClusterTooltip);
+    clusterButton.addEventListener('pointercancel', stopHomeTechClusterTooltip);
     fragment.append(homeTechClusterButton);
 
     homeTechStack.forEach(([name, slug, color, iconUrl]) => {
@@ -229,15 +354,10 @@ function createHomeTechBubbles() {
         element.disabled = true;
         const showTooltip = (x, y) => {
             homeTechBubbleTooltipName = name;
+            homeTechBubbleTooltip.classList.remove('home-tech-tooltip--cluster', 'is-changing');
             homeTechBubbleTooltip.textContent = name;
             homeTechBubbleTooltip.classList.add('is-visible');
-
-            const tooltipRect = homeTechBubbleTooltip.getBoundingClientRect();
-            const left = Math.max(8, Math.min(x + 12, window.innerWidth - tooltipRect.width - 8));
-            const aboveTop = y - tooltipRect.height - 12;
-            const top = aboveTop >= 8 ? aboveTop : Math.min(y + 16, window.innerHeight - tooltipRect.height - 8);
-            homeTechBubbleTooltip.style.left = `${left}px`;
-            homeTechBubbleTooltip.style.top = `${top}px`;
+            positionHomeTechBubbleTooltip(x, y);
         };
         const hideTooltip = () => {
             if (homeTechBubbleTooltipName === name) {
@@ -310,6 +430,7 @@ function releaseHomeTechStack() {
     }
 
     homeTechPacked = false;
+    stopHomeTechClusterTooltip();
     document.dispatchEvent(new CustomEvent('kyeno:tech-stack-pop', {
         detail: { cluster: homeTechClusterButton },
     }));
@@ -489,6 +610,7 @@ function syncHomeTechBubbleAnimation(view = null) {
 createHomeTechBubbles();
 document.dispatchEvent(new Event('kyeno:tech-stack-ready'));
 window.addEventListener('resize', placeHomeTechBubbles);
+window.addEventListener('pagehide', stopHomeTechClusterTooltip);
 document.addEventListener('visibilitychange', () => syncHomeTechBubbleAnimation());
 homeTechPrefersReducedMotion.addEventListener('change', () => syncHomeTechBubbleAnimation());
 syncHomeTechBubbleAnimation();

@@ -13,15 +13,21 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
     const kyenoChibiSprite = kyenoChibiRoot.querySelector('.kyeno-chibi__image');
     const kyenoChibiDialogue = kyenoChibiRoot.querySelector('.kyeno-chibi__dialogue');
     const kyenoChibiDialogueText = kyenoChibiDialogue?.querySelector('.kyeno-chibi__dialogue-text');
+    const kyenoChibiInitialDialogue = kyenoChibiDialogueText.textContent.trim();
+    const kyenoChibiDialogueActions = kyenoChibiDialogue?.querySelector('.kyeno-chibi__dialogue-actions');
     const kyenoChibiShadow = kyenoChibiRoot.querySelector('.kyeno-chibi__shadow');
     const kyenoChibiReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const kyenoChibiAssetBase = kyenoChibiRoot.dataset.assetBase.replace(/\/$/, '');
     const kyenoChibiCanvasSize = 1080;
     const kyenoChibiDialogueWordInterval = 80;
     const kyenoChibiDialogueBaseWidth = 310;
+    const kyenoChibiDialoguePreferredWidth = 340;
+    const kyenoChibiSleepingDialoguePreferredWidth = 460;
     // The fallback points to the rightmost Z on the standardized sleeping_05 canvas.
     const kyenoChibiSleepingZAnchorFallback = { x: 853, y: 71 };
     const kyenoChibiFrames = {
+        idleBubble01: 'idle_bubble/idle_bubble_01_open.png',
+        idleBubble02: 'idle_bubble/idle_bubble_02_closed.png',
         sleeping01: 'sleeping/sleeping_01.png',
         sleeping02: 'sleeping/sleeping_02.png',
         sleeping03: 'sleeping/sleeping_03.png',
@@ -84,6 +90,16 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         ['sleeping04', 500],
         ['sleeping05', 500],
     ];
+    const kyenoChibiInitialIntroductionFrames = [
+        ['idleBubble01', 2000],
+        ['idleBubble02', 500],
+    ];
+    const kyenoChibiIntroductionDialogue = 'Don\'t pop the bubble\nI\'m sitting on!';
+    const kyenoChibiAngryDialogue = 'I told you not to pop it.';
+    const kyenoChibiStartledDialogue = 'You startled me!';
+    const kyenoChibiSleepingDialogue = 'While I\'m sleeping, you can ask me\nsomething or try the Typing Test.';
+    const kyenoChibiTickleDialogue = 'Stop! That tickles me!';
+    const kyenoChibiTickleLaughingDialogue = "Ahahaha! Stop, I can't take it!";
     const kyenoChibiSleepingIdle = [
         ['sleeping04', 650],
         ['sleeping05', 650],
@@ -145,6 +161,11 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
     let kyenoChibiPostShockSleepingComplete = false;
     let kyenoChibiShockEligible = false;
     let kyenoChibiHasPlayedShock = false;
+    let kyenoChibiSleepingDialogueActive = false;
+    let kyenoChibiSleepingDialogueFontSize = null;
+    let kyenoChibiTickleReplacesSleepingDialogue = false;
+    let kyenoChibiTickleResumeShockEligible = false;
+    let kyenoChibiTickleDialogueTransition = Promise.resolve(true);
     let kyenoChibiActiveController = new AbortController();
     let kyenoChibiDialogueRevealController = null;
     let kyenoChibiFollowFrame = null;
@@ -170,6 +191,7 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         || !kyenoChibiSprite
         || !kyenoChibiDialogue
         || !kyenoChibiDialogueText
+        || !kyenoChibiDialogueActions
         || !kyenoChibiShadow
     ) {
         console.error('The chibi companion could not attach to the existing technology bubble.');
@@ -209,9 +231,21 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiSprite.dataset.pose = pose;
     }
 
-    function kyenoChibiSetDialogue(message, animationSignal = null) {
+    function kyenoChibiSetDialogue(message, animationSignal = null, preserveDialogueActions = false) {
         kyenoChibiDialogueRevealController?.abort();
         kyenoChibiDialogueRevealController = null;
+        kyenoChibiDialogueText.classList.toggle(
+            'kyeno-chibi__dialogue-text--single-line',
+            message === kyenoChibiInitialDialogue || message === kyenoChibiAngryDialogue,
+        );
+        kyenoChibiDialogueText.classList.toggle(
+            'kyeno-chibi__dialogue-text--two-line',
+            message === kyenoChibiIntroductionDialogue || message === kyenoChibiSleepingDialogue,
+        );
+        if (!preserveDialogueActions) {
+            kyenoChibiDialogueActions.hidden = true;
+            kyenoChibiSleepingDialogueActive = false;
+        }
         kyenoChibiDialogueText.textContent = '';
         kyenoChibiDialogue.hidden = !message;
 
@@ -256,9 +290,61 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         })();
     }
 
+    function kyenoChibiShowSleepingDialogue(animationSignal) {
+        kyenoChibiSleepingDialogueActive = true;
+        kyenoChibiDialogueActions.hidden = false;
+        if (!kyenoChibiGiantBubblePopped) {
+            kyenoChibiSleepingDialogueFontSize = Number.parseFloat(
+                getComputedStyle(kyenoChibiDialogueText).fontSize,
+            );
+        }
+        if (kyenoChibiGiantBubblePopped) {
+            kyenoChibiUpdateSleepingDialogueLayout();
+        }
+        return kyenoChibiSetDialogue(kyenoChibiSleepingDialogue, animationSignal, true);
+    }
+
+    function kyenoChibiUpdateSleepingDialogueLayout() {
+        if (!kyenoChibiSleepingDialogueActive || !kyenoChibiGiantBubblePopped) {
+            return;
+        }
+
+        const dialogueWidth = kyenoChibiGetSleepingDialogueWidth();
+        kyenoChibiSetDialogueSide(false);
+        kyenoChibiSetDialogueAbove(false);
+        if (!kyenoChibiPositionDialogueBesideSleepingZ()) {
+            kyenoChibiSetDialogueBesideSleepingZ(false);
+            kyenoChibiSetDialogueAbove(true);
+            kyenoChibiPositionDialogueAbove(
+                dialogueWidth,
+                kyenoChibiGetDialogueFontSize(dialogueWidth),
+            );
+        }
+    }
+
+    async function kyenoChibiTransitionDialogueText(message, animationSignal) {
+        const transitionClass = 'kyeno-chibi__dialogue-text--transitioning';
+        kyenoChibiDialogueText.classList.add(transitionClass);
+        if (!await kyenoChibiWait(kyenoChibiDuration(180), animationSignal)) {
+            kyenoChibiDialogueText.classList.remove(transitionClass);
+            return false;
+        }
+
+        const reveal = kyenoChibiSetDialogue(message, animationSignal, true);
+        kyenoChibiDialogueText.classList.remove(transitionClass);
+        return reveal;
+    }
+
     function kyenoChibiGetDialogueFontSize(width) {
         const scale = Math.min(1, width / kyenoChibiDialogueBaseWidth);
         return Math.max(16, 24 * scale);
+    }
+
+    function kyenoChibiGetSleepingDialogueWidth() {
+        return Math.min(
+            kyenoChibiSleepingDialoguePreferredWidth,
+            (window.innerWidth - 16) / 0.75,
+        );
     }
 
     function kyenoChibiGetLandingDialogueWidth(characterWidth, landingLeft) {
@@ -270,7 +356,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
     function kyenoChibiGetExpectedLandingDialogueWidth() {
         if (window.innerWidth <= 650) {
-            return Math.min(460, window.innerWidth - 32);
+            return kyenoChibiSleepingDialogueActive
+                ? kyenoChibiGetSleepingDialogueWidth()
+                : Math.min(460, window.innerWidth);
         }
 
         const homeRect = kyenoChibiHome.getBoundingClientRect();
@@ -287,6 +375,14 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
     }
 
     function kyenoChibiSetDialogueSize(width, fontSize = kyenoChibiGetDialogueFontSize(width)) {
+        if (kyenoChibiSleepingDialogueActive) {
+            if (kyenoChibiGiantBubblePopped && kyenoChibiSleepingDialogueFontSize !== null) {
+                fontSize = kyenoChibiSleepingDialogueFontSize;
+            } else if (!kyenoChibiGiantBubblePopped) {
+                kyenoChibiSleepingDialogueFontSize = fontSize;
+            }
+        }
+
         const scale = Math.min(1, width / kyenoChibiDialogueBaseWidth);
         kyenoChibiRoot.style.setProperty('--kyeno-chibi-dialogue-width', `${width}px`);
         kyenoChibiRoot.style.setProperty('--kyeno-chibi-dialogue-font-size', `${fontSize}px`);
@@ -353,11 +449,23 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
             { name: 'top-left', x: dialogueRect.left, y: dialogueRect.top },
             { name: 'top-right', x: dialogueRect.right, y: dialogueRect.top },
         ];
+        let pointerTargetX = characterX;
+        let pointerTargetY = characterCenterY;
+        if (kyenoChibiDialogue.classList.contains('kyeno-chibi__dialogue--sleeping-z')) {
+            const sleepingZAnchor = kyenoChibiGetSleepingZAnchor();
+            const sleepingFrame = kyenoChibiPreloadedFrames.sleeping05;
+            if (sleepingZAnchor && sleepingFrame?.naturalWidth && sleepingFrame.naturalHeight) {
+                pointerTargetX = characterRect.left
+                    + sleepingZAnchor.x * characterRect.width / sleepingFrame.naturalWidth;
+                pointerTargetY = characterRect.top
+                    + sleepingZAnchor.y * characterRect.height / sleepingFrame.naturalHeight;
+            }
+        }
         let nearestCorner = corners[0];
         let nearestDistance = Number.POSITIVE_INFINITY;
 
         for (const corner of corners) {
-            const distance = (corner.x - characterX) ** 2 + (corner.y - characterCenterY) ** 2;
+            const distance = (corner.x - pointerTargetX) ** 2 + (corner.y - pointerTargetY) ** 2;
             if (distance < nearestDistance) {
                 nearestCorner = corner;
                 nearestDistance = distance;
@@ -429,7 +537,7 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
     }
 
     function kyenoChibiPositionDialogueAbove(
-        dialogueWidth = Math.min(460, window.innerWidth - 32),
+        dialogueWidth = Math.min(460, window.innerWidth),
         dialogueFontSize = kyenoChibiGetDialogueFontSize(dialogueWidth),
     ) {
         const characterRect = kyenoChibiRoot.getBoundingClientRect();
@@ -622,7 +730,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
             return false;
         }
         const minDialogueWidth = window.innerWidth <= 400 ? 72 : 80;
-        const maxDialogueWidth = Math.min(460, window.innerWidth - 32);
+        const maxDialogueWidth = kyenoChibiSleepingDialogueActive
+            ? kyenoChibiGetSleepingDialogueWidth()
+            : Math.min(460, window.innerWidth - 32);
         const anchorLeft = spriteRect.left + anchor.x * spriteRect.width / imageWidth;
         const maxLeft = window.innerWidth - 16 - minDialogueWidth * 0.75;
         const dialogueLeft = Math.max(16, Math.min(
@@ -636,23 +746,23 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
         kyenoChibiSetDialogueBesideSleepingZ(true);
         const landingDialogueWidth = kyenoChibiGetExpectedLandingDialogueWidth();
+        const landingDialogueWidthLimit = kyenoChibiSleepingDialogueActive
+            ? kyenoChibiSleepingDialoguePreferredWidth
+            : landingDialogueWidth;
         const dialogueWidth = Math.max(
             minDialogueWidth,
             Math.min(
-                kyenoChibiDialogueBaseWidth,
+                kyenoChibiSleepingDialogueActive
+                    ? kyenoChibiSleepingDialoguePreferredWidth
+                    : kyenoChibiDialoguePreferredWidth,
                 maxDialogueWidth,
                 availableDialogueWidth,
-                landingDialogueWidth,
+                landingDialogueWidthLimit,
             ),
         );
         const landingDialogueFontSize = kyenoChibiGetDialogueFontSize(landingDialogueWidth);
         const anchorY = spriteRect.top + anchor.y * spriteRect.height / imageHeight;
-        const quoteButton = kyenoChibiHome.querySelector('.hero-bottom .inquiry-trigger');
-        const quoteButtonTop = quoteButton?.getBoundingClientRect().top;
-        const dialogueBottom = Math.min(
-            anchorY + kyenoChibiDialogueGap,
-            quoteButtonTop === undefined ? Number.POSITIVE_INFINITY : quoteButtonTop - kyenoChibiDialogueGap,
-        );
+        const dialogueBottom = anchorY + kyenoChibiDialogueGap;
 
         kyenoChibiSetDialogueSize(dialogueWidth, landingDialogueFontSize);
         kyenoChibiDialogue.style.setProperty(
@@ -755,27 +865,51 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         });
     }
 
-    async function kyenoChibiPlayFrames(frames, signal) {
-        for (const [pose, milliseconds] of frames) {
+    async function kyenoChibiPlayFrames(frames, signal, minimumFirstFrameDurationMs = 0, onFrame = null) {
+        for (const [index, [pose, milliseconds]] of frames.entries()) {
             if (signal.aborted) {
                 return false;
             }
             kyenoChibiSetPose(pose);
-            if (!await kyenoChibiWait(kyenoChibiDuration(milliseconds), signal)) {
+            onFrame?.(pose, index);
+            const frameDuration = Math.max(
+                kyenoChibiDuration(milliseconds),
+                index === 0 ? minimumFirstFrameDurationMs : 0,
+            );
+            if (!await kyenoChibiWait(frameDuration, signal)) {
                 return false;
             }
         }
         return true;
     }
 
-    async function kyenoChibiShowDialogueDuringFrames(message, frames, signal) {
+    async function kyenoChibiShowDialogueDuringFrames(message, frames, signal, displayDurationMs = null) {
         const dialogueStartedAt = window.performance.now();
         const dialogueReveal = kyenoChibiSetDialogue(message, signal);
+        const dialogueHide = displayDurationMs === null
+            ? null
+            : (async () => {
+                if (!await kyenoChibiWait(
+                    Math.max(0, displayDurationMs - (window.performance.now() - dialogueStartedAt)),
+                    signal,
+                )) {
+                    return false;
+                }
+                if (!await dialogueReveal) {
+                    return false;
+                }
+                kyenoChibiSetDialogue('');
+                return true;
+            })();
+
         if (!await kyenoChibiPlayFrames(frames, signal)) {
             return false;
         }
         if (!await dialogueReveal) {
             return false;
+        }
+        if (dialogueHide) {
+            return dialogueHide;
         }
         return kyenoChibiWait(Math.max(0, 4000 - (window.performance.now() - dialogueStartedAt)), signal);
     }
@@ -810,8 +944,12 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         if (!kyenoChibiPositionDialogueBesideSleepingZ()) {
             kyenoChibiSetDialogueBesideSleepingZ(false);
             const fallbackDialogueWidth = Math.min(
-                window.innerWidth <= 650 ? 240 : kyenoChibiDialogueBaseWidth,
-                window.innerWidth - 32,
+                kyenoChibiSleepingDialogueActive
+                    ? kyenoChibiGetSleepingDialogueWidth()
+                    : window.innerWidth <= 650 ? 240 : kyenoChibiDialoguePreferredWidth,
+                kyenoChibiSleepingDialogueActive
+                    ? kyenoChibiSleepingDialoguePreferredWidth
+                    : window.innerWidth - 32,
             );
             kyenoChibiPositionDialogueAbove(
                 fallbackDialogueWidth,
@@ -884,10 +1022,18 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiSetDialogueSize(kyenoChibiGetLandingDialogueWidth(characterWidth, landingLeft));
     }
 
-    async function kyenoChibiRunInitialSleeping(signal, showBubbleDialogue = false) {
-        if (showBubbleDialogue) {
+    async function kyenoChibiRunSleepingIdle(signal) {
+        while (!signal.aborted) {
+            if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIdle, signal)) {
+                return;
+            }
+        }
+    }
+
+    async function kyenoChibiRunInitialSleeping(signal, showIntroductionDialogue = false) {
+        if (showIntroductionDialogue) {
             if (!await kyenoChibiShowDialogueDuringFrames(
-                "Hey! Don't pop the bubble I'm sleeping on!",
+                kyenoChibiIntroductionDialogue,
                 kyenoChibiSleepingIntro,
                 signal,
             )) {
@@ -896,11 +1042,23 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         } else if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIntro, signal)) {
             return;
         }
-        while (!signal.aborted) {
-            if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIdle, signal)) {
-                return;
-            }
+
+        await Promise.all([
+            kyenoChibiShowSleepingDialogue(signal),
+            kyenoChibiRunSleepingIdle(signal),
+        ]);
+    }
+
+    async function kyenoChibiRunInitialIntroduction(signal) {
+        const dialogueReveal = kyenoChibiSetDialogue(kyenoChibiInitialDialogue, signal);
+        if (!await kyenoChibiPlayFrames(kyenoChibiInitialIntroductionFrames, signal, 1600)) {
+            return;
         }
+        if (!await dialogueReveal) {
+            return;
+        }
+
+        await kyenoChibiRunInitialSleeping(signal, true);
     }
 
     function kyenoChibiWakeTickleLoop() {
@@ -961,10 +1119,12 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
             return;
         }
 
+        kyenoChibiTickleReplacesSleepingDialogue = kyenoChibiSleepingDialogueActive;
         kyenoChibiTicklePlaying = true;
         kyenoChibiTickleEnded = false;
         kyenoChibiTickleResumePhase = kyenoChibiPhase;
         kyenoChibiTickleResumePose = kyenoChibiSprite.dataset.pose;
+        kyenoChibiTickleResumeShockEligible = kyenoChibiShockEligible;
         kyenoChibiTicklePointerId = event.pointerId;
         kyenoChibiTicklePointerMode = pointerMode;
         kyenoChibiTickleLastPointer = { x: event.clientX, y: event.clientY };
@@ -976,17 +1136,23 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiShockEligible = false;
         kyenoChibiActiveController.abort();
         kyenoChibiActiveController = new AbortController();
-        kyenoChibiSetDialogue('');
+        kyenoChibiTickleDialogueTransition = kyenoChibiTickleReplacesSleepingDialogue
+            ? kyenoChibiTransitionDialogueText(
+                kyenoChibiTickleDialogue,
+                kyenoChibiActiveController.signal,
+            )
+            : Promise.resolve(true);
+        if (!kyenoChibiTickleReplacesSleepingDialogue) {
+            kyenoChibiSetDialogue('');
+        }
         void kyenoChibiRunTickle(kyenoChibiActiveController.signal);
     }
 
     async function kyenoChibiResumeAfterTickle(showBubbleDialogue = false) {
         const resumePhase = kyenoChibiTickleResumePhase;
         const resumePose = kyenoChibiTickleResumePose;
-        kyenoChibiTicklePlaying = false;
-        kyenoChibiTickleEnded = false;
-        kyenoChibiTickleResumePhase = null;
-        kyenoChibiTickleResumePose = null;
+        const restoreSleepingDialogue = kyenoChibiTickleReplacesSleepingDialogue;
+        const resumeShockEligible = kyenoChibiTickleResumeShockEligible;
         kyenoChibiTicklePointerId = null;
         kyenoChibiTicklePointerMode = null;
         kyenoChibiTickleLastPointer = null;
@@ -995,6 +1161,44 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         window.clearTimeout(kyenoChibiTickleClickTimer);
         kyenoChibiTickleClickTimer = null;
         kyenoChibiResetTickleCandidate();
+
+        if (restoreSleepingDialogue) {
+            const restoreController = new AbortController();
+            kyenoChibiActiveController = restoreController;
+            if (!await kyenoChibiTransitionDialogueText(
+                kyenoChibiSleepingDialogue,
+                restoreController.signal,
+            )) {
+                return;
+            }
+            if (restoreController.signal.aborted) {
+                return;
+            }
+
+            kyenoChibiTicklePlaying = false;
+            kyenoChibiTickleEnded = false;
+            kyenoChibiTickleResumePhase = null;
+            kyenoChibiTickleResumePose = null;
+            kyenoChibiTickleReplacesSleepingDialogue = false;
+            kyenoChibiTickleResumeShockEligible = false;
+            kyenoChibiTickleDialogueTransition = Promise.resolve(true);
+            kyenoChibiSetPhase(resumePhase);
+            kyenoChibiShockEligible = resumeShockEligible;
+            if (resumePhase === 'INITIAL_BUBBLE_IDLE') {
+                void kyenoChibiRunSleepingIdle(restoreController.signal);
+            } else if (resumePhase === 'POST_FALL_SLEEPING_IDLE') {
+                await kyenoChibiRunPostFallSleeping(true, true);
+            }
+            return;
+        }
+
+        kyenoChibiTicklePlaying = false;
+        kyenoChibiTickleEnded = false;
+        kyenoChibiTickleResumePhase = null;
+        kyenoChibiTickleResumePose = null;
+        kyenoChibiTickleReplacesSleepingDialogue = false;
+        kyenoChibiTickleResumeShockEligible = false;
+        kyenoChibiTickleDialogueTransition = Promise.resolve(true);
         kyenoChibiSetDialogue('');
 
         if (resumePhase === 'INITIAL_BUBBLE_IDLE') {
@@ -1032,6 +1236,8 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
         kyenoChibiSetPhase('TICKLE_LOOP');
         let frameIndex = 0;
+        let tickleLaughingDialogueStarted = false;
+        let tickleLaughingDialogueEnded = false;
         while (!signal.aborted && !kyenoChibiTickleEnded) {
             if (!await kyenoChibiWaitForTickleMovement(signal)) {
                 break;
@@ -1041,6 +1247,20 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
             }
             kyenoChibiSetPose(kyenoChibiTickleLoopFrames[frameIndex % kyenoChibiTickleLoopFrames.length]);
             frameIndex += 1;
+            if (!tickleLaughingDialogueStarted) {
+                tickleLaughingDialogueStarted = true;
+                kyenoChibiTickleDialogueTransition = kyenoChibiTickleDialogueTransition.then(
+                    (dialogueTransitionCompleted) => {
+                        if (!dialogueTransitionCompleted || signal.aborted || tickleLaughingDialogueEnded) {
+                            return false;
+                        }
+                        return kyenoChibiTransitionDialogueText(
+                            kyenoChibiTickleLaughingDialogue,
+                            signal,
+                        );
+                    },
+                );
+            }
             if (!await kyenoChibiWait(kyenoChibiDuration(220), signal)) {
                 return;
             }
@@ -1051,6 +1271,13 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
         kyenoChibiSetPhase('TICKLE_END');
         kyenoChibiSetPose('tickle04');
+        if (tickleLaughingDialogueStarted) {
+            tickleLaughingDialogueEnded = true;
+            kyenoChibiTickleDialogueTransition = kyenoChibiTransitionDialogueText(
+                kyenoChibiTickleDialogue,
+                signal,
+            );
+        }
         if (!await kyenoChibiWait(kyenoChibiDuration(500), signal)) {
             return;
         }
@@ -1058,7 +1285,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiSetPhase('TICKLE_REACTION');
         if (!kyenoChibiGiantBubblePopped && kyenoChibiCluster.isConnected) {
             const shockStartedAt = window.performance.now();
-            const dialogueReveal = kyenoChibiSetDialogue('Stop! That tickles me!', signal);
+            const dialogueReveal = kyenoChibiTickleReplacesSleepingDialogue
+                ? kyenoChibiTickleDialogueTransition
+                : kyenoChibiSetDialogue(kyenoChibiTickleDialogue, signal);
             if (!await kyenoChibiPlayFrames([kyenoChibiShockFrames[1]], signal)) {
                 return;
             }
@@ -1073,7 +1302,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
             return;
         } else {
             kyenoChibiSetPose('shock02');
-            const dialogueReveal = kyenoChibiSetDialogue('Stop! That tickles me!', signal);
+            const dialogueReveal = kyenoChibiTickleReplacesSleepingDialogue
+                ? kyenoChibiTickleDialogueTransition
+                : kyenoChibiSetDialogue(kyenoChibiTickleDialogue, signal);
             if (!await kyenoChibiWait(2000, signal)) {
                 return;
             }
@@ -1084,8 +1315,18 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         await kyenoChibiResumeAfterTickle();
     }
 
+    function kyenoChibiIsDialogueActionEvent(event) {
+        return event.target instanceof Element
+            && event.target.closest('.kyeno-chibi__dialogue-actions') !== null;
+    }
+
     function kyenoChibiHandlePointerMove(event) {
         if (!event.isPrimary || document.hidden) {
+            return;
+        }
+
+        if (!kyenoChibiTicklePlaying && kyenoChibiIsDialogueActionEvent(event)) {
+            kyenoChibiResetTickleCandidate();
             return;
         }
 
@@ -1153,6 +1394,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
     function kyenoChibiHandlePointerDown(event) {
         if (!event.isPrimary || event.button !== 0) {
+            return;
+        }
+        if (kyenoChibiIsDialogueActionEvent(event)) {
             return;
         }
         if (kyenoChibiTicklePlaying) {
@@ -1236,6 +1480,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiTickleEnded = true;
         kyenoChibiTickleResumePhase = null;
         kyenoChibiTickleResumePose = null;
+        kyenoChibiTickleReplacesSleepingDialogue = false;
+        kyenoChibiTickleResumeShockEligible = false;
+        kyenoChibiTickleDialogueTransition = Promise.resolve(true);
         kyenoChibiTicklePointerId = null;
         kyenoChibiTicklePointerMode = null;
         kyenoChibiTickleLastPointer = null;
@@ -1283,15 +1530,32 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         return true;
     }
 
-    async function kyenoChibiRunPostFallSleeping() {
+    async function kyenoChibiRunPostFallSleeping(skipInitialIntro = false, preserveSleepingDialogue = false) {
         while (true) {
             kyenoChibiShockEligible = false;
-            kyenoChibiSetPhase('POST_FALL_SLEEPING_INTRO');
-            const introController = new AbortController();
-            kyenoChibiActiveController = introController;
-            if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIntro, introController.signal)) {
-                return;
+            if (!skipInitialIntro) {
+                kyenoChibiSetPhase('POST_FALL_SLEEPING_INTRO');
+                const introController = new AbortController();
+                kyenoChibiActiveController = introController;
+                if (!await kyenoChibiPlayFrames(
+                    kyenoChibiSleepingIntro,
+                    introController.signal,
+                    0,
+                    (pose) => {
+                        if (
+                            kyenoChibiHasPlayedShock
+                            && !kyenoChibiPostShockSleepingComplete
+                            && pose === 'sleeping01'
+                        ) {
+                            preserveSleepingDialogue = true;
+                            void kyenoChibiShowSleepingDialogue(introController.signal);
+                        }
+                    },
+                )) {
+                    return;
+                }
             }
+            skipInitialIntro = false;
 
             if (kyenoChibiHasPlayedShock) {
                 kyenoChibiPostShockSleepingComplete = true;
@@ -1305,11 +1569,12 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
             const idleController = new AbortController();
             kyenoChibiActiveController = idleController;
-            while (!idleController.signal.aborted) {
-                if (!await kyenoChibiPlayFrames(kyenoChibiSleepingIdle, idleController.signal)) {
-                    break;
-                }
+            const idleTasks = [kyenoChibiRunSleepingIdle(idleController.signal)];
+            if (!preserveSleepingDialogue) {
+                idleTasks.push(kyenoChibiShowSleepingDialogue(idleController.signal));
             }
+            preserveSleepingDialogue = false;
+            await Promise.all(idleTasks);
 
             if (kyenoChibiPhase !== 'SHOCK' || !kyenoChibiShockPlaying) {
                 return;
@@ -1317,9 +1582,40 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
 
             const shockController = new AbortController();
             kyenoChibiActiveController = shockController;
-            if (!await kyenoChibiPlayFrames(kyenoChibiShockFrames, shockController.signal)) {
+            if (!await kyenoChibiPlayFrames([kyenoChibiShockFrames[0]], shockController.signal)) {
                 return;
             }
+            let startledDialogueReveal = Promise.resolve(true);
+            let startledDialogueStartedAt = 0;
+            if (!await kyenoChibiPlayFrames(
+                [kyenoChibiShockFrames[1]],
+                shockController.signal,
+                0,
+                () => {
+                    startledDialogueStartedAt = window.performance.now();
+                    startledDialogueReveal = kyenoChibiSetDialogue(
+                        kyenoChibiStartledDialogue,
+                        shockController.signal,
+                        true,
+                    );
+                },
+            )) {
+                return;
+            }
+            if (!await startledDialogueReveal) {
+                return;
+            }
+            const remainingDialogueDuration = Math.max(
+                0,
+                1000 - (window.performance.now() - startledDialogueStartedAt),
+            );
+            if (
+                remainingDialogueDuration > 0
+                && !await kyenoChibiWait(remainingDialogueDuration, shockController.signal)
+            ) {
+                return;
+            }
+            kyenoChibiSetDialogue('');
             kyenoChibiShockPlaying = false;
         }
     }
@@ -1350,7 +1646,12 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         }
 
         kyenoChibiSetPhase('ANGRY');
-        if (!await kyenoChibiShowDialogueDuringFrames('I told you not to pop it!!', kyenoChibiAngryFrames, signal)) {
+        if (!await kyenoChibiShowDialogueDuringFrames(
+            kyenoChibiAngryDialogue,
+            kyenoChibiAngryFrames,
+            signal,
+            1000,
+        )) {
             return;
         }
 
@@ -1411,19 +1712,20 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiSetPhase('SHOCK');
     }
 
-    const kyenoChibiInitialDialogue = kyenoChibiDialogue.textContent.trim();
     kyenoChibiBubbleField.append(kyenoChibiRoot);
     kyenoChibiSetDialogue('');
     kyenoChibiRoot.hidden = false;
     kyenoChibiSetPhase('INITIAL_BUBBLE_IDLE');
-    kyenoChibiSetPose('sleeping01');
+    kyenoChibiSetPose('idleBubble01');
     kyenoChibiFollowBubble();
     kyenoChibiActiveController = new AbortController();
-    void kyenoChibiSetDialogue(kyenoChibiInitialDialogue, kyenoChibiActiveController.signal);
-    void kyenoChibiRunInitialSleeping(kyenoChibiActiveController.signal);
+    void kyenoChibiRunInitialIntroduction(kyenoChibiActiveController.signal);
     const kyenoChibiPointerController = new AbortController();
     const kyenoChibiPointerOptions = { signal: kyenoChibiPointerController.signal };
-    window.addEventListener('resize', kyenoChibiUpdateDialogueCorner, {
+    window.addEventListener('resize', () => {
+        kyenoChibiUpdateDialogueCorner();
+        kyenoChibiUpdateSleepingDialogueLayout();
+    }, {
         ...kyenoChibiPointerOptions,
         passive: true,
     });

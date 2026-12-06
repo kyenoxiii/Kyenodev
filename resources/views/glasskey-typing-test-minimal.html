@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glasskey — Typing Speed Test</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{color-scheme:dark;--bg:#0c1020;--panel:rgba(31,40,65,.72);--line:rgba(190,207,255,.16);--text:#eef3ff;--muted:#9aa8c5;--blue:#a9c7ff;--cyan:#7ee7d2;--purple:#8a8dff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Figtree,Arial,sans-serif;overflow-x:hidden}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 8% 38%,rgba(52,91,224,.36),transparent 36%),radial-gradient(ellipse at 92% 70%,rgba(0,176,161,.25),transparent 32%),linear-gradient(135deg,#11182d,#0c1020 65%)}
+.orb{position:absolute;width:360px;height:360px;border-radius:50%;filter:blur(80px);opacity:.22}.o1{background:#596cff;left:-160px;top:12%}.o2{background:#00bda7;right:-170px;bottom:4%}.o3{background:#9a65d6;left:40%;bottom:-280px}
+main{position:relative;width:min(1120px,calc(100% - 40px));margin:26px auto 50px}
+.head h1{font:700 clamp(30px,4vw,42px)/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-1.2px;margin:0 0 20px}
+.glass{background:linear-gradient(135deg,rgba(47,58,91,.75),rgba(24,32,52,.82));border:1px solid var(--line);box-shadow:0 12px 35px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.controls{min-height:74px;border-radius:19px;padding:13px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.seg{display:flex;align-items:center;gap:4px;padding:4px;border-radius:13px;background:rgba(7,12,27,.42)}
+button{font:600 14px Figtree,sans-serif;color:var(--text);cursor:pointer;border:1px solid transparent;transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease}
+button:hover{transform:translateY(-1px)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.seg button{padding:10px 15px;border-radius:9px;background:transparent;color:#aab6cf}
+.seg button.active{background:#e9f0ff;color:#202a42;box-shadow:0 2px 9px #080d1d66}
+.tog{display:flex;align-items:center;gap:10px;background:transparent;padding:8px 10px}
+.sw{width:39px;height:22px;border-radius:20px;background:#48536e;position:relative;transition:.2s}
+.sw:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s}
+.tog[aria-pressed=true] .sw{background:#82b5ff}.tog[aria-pressed=true] .sw:after{left:20px}
+.btn{padding:11px 17px;border-radius:12px;background:rgba(255,255,255,.06);border-color:rgba(210,222,255,.12)}
+.btn:hover{background:rgba(255,255,255,.12);border-color:rgba(210,222,255,.25)}
+.btn.sm{margin-left:auto;padding:10px 17px}
+.btn.primary{background:#edf3ff;color:#1d2941;border-color:#fff}
+.btn.primary:hover{background:#fff;box-shadow:0 5px 20px #a9c7ff35}
+.btn.ghost{background:transparent}
+.muted{color:var(--muted);font-size:14px}
+.lvl-desc{margin:13px 2px 15px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.stat{min-height:76px;padding:13px 15px;border-radius:15px;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.stat span{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#aebbd4}
+.stat b{font:600 27px/1 "Bricolage Grotesque",sans-serif;white-space:nowrap}
+.stat.time{background:linear-gradient(135deg,rgba(62,91,204,.7),rgba(40,62,143,.58))}
+.prog{height:3px;background:rgba(185,205,255,.12);margin:14px 0;border-radius:5px;overflow:hidden}
+.prog i{display:block;width:0;height:100%;background:linear-gradient(90deg,#9ebcff,#72e2d2);transition:width .2s}
+.arena{height:210px;border-radius:19px;padding:27px 32px;position:relative;cursor:text;overflow:hidden}
+.text{font:500 clamp(17px,2.15vw,23px)/1.9 "IBM Plex Mono",monospace;letter-spacing:.01em;word-break:break-word;color:#8392b0;max-height:100%;overflow:hidden}
+.text span.correct{color:#eaf1ff}.text span.incorrect{color:#ff8f9e;background:rgba(255,93,120,.13);border-radius:3px}.text span.current{border-left:2px solid #a9c7ff;margin-left:-2px;animation:caret 1s steps(2) infinite}
+@keyframes caret{50%{border-color:transparent}}
+.hint{position:absolute;right:18px;bottom:12px;color:#b4c0d8;font-size:12px;opacity:.8}
+.kb-wrap{display:flex;justify-content:center;margin-top:22px}
+.kb{width:min(850px,100%);padding:13px;border-radius:22px;display:flex;flex-direction:column;gap:7px;background:linear-gradient(135deg,rgba(42,51,77,.76),rgba(24,31,49,.9));border:1px solid var(--line);box-shadow:0 15px 35px #0004,inset 0 1px #ffffff0b}
+.key-row{display:flex;gap:6px;justify-content:center}
+.key{height:48px;min-width:0;flex:1;border:1px solid rgba(220,230,255,.15);border-radius:11px;background:linear-gradient(145deg,rgba(211,224,255,.24),rgba(105,122,158,.17));box-shadow:inset 0 1px 4px #ffffff30,0 3px 5px #0004;color:#e0e9ff;font:500 12px "IBM Plex Mono",monospace;display:grid;place-items:center;text-shadow:0 1px 2px #0008}
+.key.w15{flex:1.5}.key.w2{flex:2}.key.space{flex:5}.key.wide{flex:1.65}.key .shifted{font-size:9px;color:#b7b7bd;line-height:1}.key{display:flex;flex-direction:column;justify-content:center;gap:2px}
+.key.pressed{background:linear-gradient(145deg,#b5d0ff,#7187b6);color:#17233b;transform:translateY(2px);box-shadow:inset 0 2px 5px #243452}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(5,8,18,.76);backdrop-filter:blur(13px);display:grid;place-items:center;padding:22px;overflow-y:auto}
+.modal[hidden]{display:none}
+.sheet{width:min(650px,100%);border-radius:24px;padding:30px;background:linear-gradient(145deg,rgba(36,46,74,.98),rgba(20,27,46,.99));box-shadow:0 25px 80px #0009}
+.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#aebbd4;margin:0 0 9px}
+.sheet h2{font:700 38px "Bricolage Grotesque",sans-serif;margin:0 0 18px}
+.rhero{display:flex;align-items:center;gap:28px;margin:8px 0 23px}
+.ring{width:132px;height:132px;position:relative;flex:none;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}.rt{stroke:rgba(160,180,220,.16)}.rf{stroke:#a9c7ff;stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset .5s}
+.ring div{display:flex;flex-direction:column;align-items:center}.ring b{font:600 36px "Bricolage Grotesque"}.ring span{font-size:11px;color:var(--muted)}
+.pbflag{display:inline-block;background:linear-gradient(90deg,#dce8ff,#c7f4e8);color:#24334a;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;margin-bottom:9px}
+.sum{margin:0;color:#dce5f7;font-size:15px;line-height:1.5}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.rbox{border:1px solid rgba(205,220,255,.1);background:rgba(255,255,255,.055);border-radius:13px;padding:13px;min-width:0}
+.rbox span{display:block;color:#aab8d2;font-size:11px;margin-bottom:5px}.rbox b{font:600 21px "Bricolage Grotesque";white-space:nowrap}
+.cta{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.controls{gap:8px}.arena{height:190px;padding:20px}.key{height:42px;font-size:10px}.kb{padding:9px;gap:5px}.key-row{gap:4px}}
+@media(max-width:520px){main{width:calc(100% - 24px);margin-top:18px}.controls{padding:10px;border-radius:15px}.seg button{padding:9px 10px;font-size:12px}.btn.sm{margin-left:0}.tog{padding:7px}.stats{gap:7px}.stat{padding:10px;min-height:67px}.stat b{font-size:23px}.stat span{font-size:9px}.arena{height:175px;padding:16px}.text{font-size:15px;line-height:1.85}.key{height:34px;border-radius:7px;font-size:9px}.key-row{gap:3px}.kb{border-radius:15px}.sheet{padding:22px 17px}.sheet h2{font-size:32px}.rhero{gap:16px}.ring{width:105px;height:105px}.ring b{font-size:30px}.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rbox b{font-size:19px}.cta .btn{flex:1;min-width:120px}}
+
+/* Minimal dark typing-room visual direction */
+:root{color-scheme:dark;--bg:#080808;--text:#e8e8e8;--muted:#777}
+body{background:#080808;color:#e9e9e9}
+.bg{background:radial-gradient(ellipse at 50% 53%,rgba(255,255,255,.025),transparent 42%),#080808}
+.orb{display:none}
+main{width:min(1220px,calc(100% - 44px));min-height:100svh;margin:0 auto;padding:0 0 34px;display:flex;flex-direction:column;justify-content:center;gap:0}
+.head{display:none}
+.controls{order:0;min-height:0;width:max-content;max-width:100%;margin:0 auto 32px;padding:5px 8px;gap:7px;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.seg{background:transparent;padding:2px;gap:3px}
+.seg button{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.04em;color:#777;padding:7px 10px;border-radius:5px}
+.seg button.active{background:#242424;color:#eee;box-shadow:inset 0 0 0 1px #383838}
+.tog{font:500 11px "IBM Plex Mono",monospace;color:#888;gap:7px;padding:6px}
+.sw{width:29px;height:16px;background:#303030}
+.sw:after{width:10px;height:10px;top:3px;left:3px;background:#aaa}
+.tog[aria-pressed=true] .sw{background:#777}
+.tog[aria-pressed=true] .sw:after{left:16px;background:#fff}
+.btn{font:500 11px "IBM Plex Mono",monospace;color:#999;background:transparent;border:0;border-radius:5px;padding:7px 9px}
+.btn:hover{background:#1b1b1b;color:#eee;box-shadow:none}
+.btn.sm{margin-left:0}
+.lvl-desc{display:none}
+.stats{order:1;display:flex;justify-content:center;align-items:flex-start;gap:42px;margin:0 auto 28px}
+.stat,.stat.time{min-height:0;padding:0;min-width:54px;border:0;border-radius:0;background:transparent;box-shadow:none;display:flex;align-items:flex-start;gap:3px}
+.stat span{font:10px "IBM Plex Mono",monospace;letter-spacing:.13em;color:#777}
+.stat b{font:500 30px/1.1 "IBM Plex Mono",monospace;color:#eee}
+.stat:nth-child(1){order:3}.stat:nth-child(2){order:1}.stat:nth-child(3){order:2}.stat:nth-child(n+4){display:none}
+#accuracy{position:relative}
+.prog{order:2;width:min(900px,100%);height:1px;margin:0 auto 18px;background:transparent}
+.prog i{background:#777}
+.arena{order:3;width:min(1220px,100%);height:116px;margin:0 auto 26px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;overflow:hidden}
+.text{font:400 clamp(17px,2vw,25px)/1.9 "IBM Plex Mono",monospace;letter-spacing:0;color:#414141;text-align:left;max-height:100%;overflow:hidden}
+.text span.correct{color:#dedede}
+.text span.incorrect{color:#f18a8a;background:rgba(255,100,100,.08)}
+.text span.current{border-left:2px solid #d8d8d8;margin-left:-2px;animation:caret 1s steps(2) infinite}
+.hint{display:none!important}
+.kb-wrap{order:4;margin:0 auto;width:min(820px,100%)}
+.kb{width:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:5px;backdrop-filter:none}
+.key-row{gap:5px}
+.key{height:43px;max-width:none;flex:1;border:1px solid #303034;border-radius:11px;background:#19191c;box-shadow:inset 0 1px 0 #ffffff08,0 2px 4px #000;color:#929298;font:12px "IBM Plex Mono",monospace;text-shadow:none}
+.key.space{max-width:300px;height:43px;border-radius:10px;flex:0 1 300px;margin:0 auto;letter-spacing:.15em;font-size:10px}
+.key.pressed{background:#39393f;color:#fff;transform:translateY(1px);box-shadow:inset 0 1px 5px #000}
+.sheet{background:#141417;border:1px solid #303034;box-shadow:0 24px 80px #000}
+.rbox{background:#1b1b20;border-color:#303034}
+.ring circle.rt{stroke:#303034}.rf{stroke:#ddd}
+.pbflag{background:#e7e7e7;color:#161616}
+.btn.primary{background:#e8e8e8;color:#111}
+@media(max-width:700px){
+ main{width:calc(100% - 28px);padding:25px 0;justify-content:center}
+ .controls{margin-bottom:28px;flex-wrap:wrap;justify-content:center}
+ .stats{gap:24px;margin-bottom:24px}
+ .stat b{font-size:25px}
+ .arena{height:130px;margin-bottom:22px}
+ .text{font-size:16px;line-height:1.85}
+ .kb-wrap{width:min(620px,100%)}
+ .key{height:38px;max-width:none;border-radius:9px;font-size:10px}
+ .key.space{height:39px;max-width:220px;flex-basis:220px}
+}
+@media(max-width:390px){.controls{gap:2px}.seg button{padding:6px 7px;font-size:10px}.stats{gap:18px}.stat b{font-size:22px}.key-row{gap:3px}.key{height:32px;padding:0 1px;font-size:8px;border-radius:6px}.key .shifted{font-size:7px}.key.space{height:34px}}
+
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+<main>
+ <header class="head"><h1>Typing Test</h1></header>
+ <section class="controls glass" aria-label="Test settings">
+  <div class="seg" id="levels" role="group" aria-label="Difficulty">
+   <button class="active" data-level="easy">Easy</button><button data-level="medium">Medium</button><button data-level="hard">Hard</button>
+  </div>
+  <div class="seg" id="durations" role="group" aria-label="Duration">
+   <button data-time="30">30s</button><button class="active" data-time="60">60s</button><button data-time="120">120s</button>
+  </div>
+  <button class="tog" id="sound" aria-pressed="false"><span class="sw"></span>Sound</button>
+  <button class="btn sm" id="restart">Restart</button>
+ </section>
+ <p class="muted lvl-desc" id="description"></p>
+ <section class="stats" aria-live="polite">
+  <div class="stat glass time"><span>Time left</span><b id="timeLeft">60</b></div>
+  <div class="stat glass"><span id="speedLabel">WPM</span><b id="speed">0</b></div>
+  <div class="stat glass"><span>Accuracy</span><b id="accuracy">100%</b></div>
+  <div class="stat glass"><span>Errors</span><b id="errors">0</b></div>
+  <div class="stat glass"><span>Correct chars</span><b id="correct">0</b></div>
+  <div class="stat glass"><span>Consistency</span><b id="consistency">–</b></div>
+ </section>
+ <div class="prog"><i id="progress"></i></div>
+ <div class="arena glass" id="arena" tabindex="0" role="textbox" aria-label="Typing passage. Focus here and type the displayed text.">
+  <div class="text" id="passage"></div><div class="hint" id="hint">Start typing · Tab to restart · Esc to close</div>
+ </div>
+ <div class="kb-wrap"><div class="kb glass" id="keyboard" aria-hidden="true"></div></div>
+</main>
+<div class="modal" id="results" hidden>
+ <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <p class="eyebrow" id="resultLevel">EASY · 60 SECONDS</p><h2 id="resultTitle">Results</h2>
+  <div class="rhero">
+   <div class="ring"><svg viewBox="0 0 120 120"><circle class="rt" cx="60" cy="60" r="52"/><circle class="rf" id="ringFill" cx="60" cy="60" r="52"/></svg><div><b id="resultSpeed">0</b><span id="resultUnit">WPM</span></div></div>
+   <div><span class="pbflag" id="personalBest" hidden>New personal best</span><p class="sum" id="summary">Your result is ready.</p></div>
+  </div>
+  <div class="rgrid" id="resultGrid"></div>
+  <div class="cta"><button class="btn primary" id="retry">Retry</button><button class="btn" id="other">Try another difficulty</button><button class="btn ghost" id="closeResults">Close</button></div>
+ </section>
+</div>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const descriptions={
+  easy:"Easy · common words and simple sentences. Scored in WPM.",
+  medium:"Medium · longer words, capitalization and punctuation. Scored in WPM.",
+  hard:"Hard · numbers, decimals, commas, dates, times, currency and percentages. Scored in NPM."
+ };
+ const passages={
+  easy:[
+   "The best way to learn something new is to practice a little every day. Small steps can lead to meaningful progress over time.",
+   "A quiet morning gives you time to think, plan your day, and focus on the things that matter most.",
+   "Good ideas become useful when we take action. Start with what you have and improve as you go."
+  ],
+  medium:[
+   "Creative work requires patience, curiosity, and a willingness to improve. Every small detail contributes to a stronger final result.",
+   "Technology changes quickly, but clear thinking and consistent practice remain valuable skills in every field.",
+   "A well-designed experience should feel simple to use, respond naturally, and help people accomplish their goals."
+  ],
+  hard:[
+   "2020-03-09 9,457,679 0463027 $7226.76 24.56 9666272 2025-04-08 €72,205 46.9% 2022-02-27 2,990,969 14:07 €66,599 52.0%",
+   "Invoice #8042: $1,249.95 was paid on 2024-11-06 at 09:45. The balance is €320.50, or 18.75% of the original total.",
+   "At 7:30, record 12,450 units; then subtract 2,075. The final amount is 10,375 (83.33%) before the 2025-01-15 deadline."
+  ]
+ };
+ const keys=[
+  [{k:"`",s:"~"},{k:"1",s:"!"},{k:"2",s:"@"},{k:"3",s:"#"},{k:"4",s:"$"},{k:"5",s:"%"},{k:"6",s:"^"},{k:"7",s:"&"},{k:"8",s:"*"},{k:"9",s:"("},{k:"0",s:")"},{k:"-",s:"_"},{k:"=",s:"+"},{k:"Backspace",w:"wide"}],
+  [{k:"Tab",w:"wide"},..."QWERTYUIOP".split("").map(k=>({k})),{k:"[",s:"{"},{k:"]",s:"}"},{k:"\\",s:"|"}],
+  [{k:"Caps",w:"wide"},..."ASDFGHJKL".split("").map(k=>({k})),{k:";",s:":"},{k:"'",s:'"'},{k:"Enter",w:"wide"}],
+  [{k:"Shift",w:"wide"},..."ZXCVBNM".split("").map(k=>({k})),{k:",",s:"<"},{k:".",s:">"},{k:"/",s:"?"},{k:"Shift",w:"wide"}],
+  [{k:"Space",w:"space"}]
+ ];
+ let level="easy",duration=60,remaining=60,started=false,finished=false,timer=null,typed="",target="",errors=0,correct=0, soundOn=false,keystrokes=[],best=Number(localStorage.getItem("glasskey-best-"+level)||0),audio=null;
+ function makeKeyboard(){
+  $("keyboard").innerHTML=keys.map(row=>'<div class="key-row">'+row.map(item=>{
+   const k=item.k, special=["Backspace","Tab","Caps","Enter","Shift","Space"].includes(k);
+   const label=k==="Space"?"SPACE":k;
+   const cls=(item.w==="space"?"space":item.w==="wide"?"wide":"");
+   const base=k==="Space"?" ":k.toLowerCase();
+   return `<div class="key ${cls}" data-key="${base}" ${item.s?`data-shift="${item.s}"`:""}>${item.s?`<span class="shifted">${item.s}</span>`:""}<span>${label}</span></div>`;
+  }).join('')+'</div>').join('');
+ }
+ function choosePassage(){const list=passages[level];return list[Math.floor(Math.random()*list.length)];}
+ function drawPassage(){
+  $("passage").innerHTML="";
+  [...target].forEach((ch,i)=>{const s=document.createElement("span");s.textContent=ch;s.dataset.i=i;$("passage").appendChild(s)});
+  updatePassage();
+ }
+ function updatePassage(){
+  [...$("passage").children].forEach((s,i)=>{s.className=i<typed.length?(typed[i]===target[i]?"correct":"incorrect"):(i===typed.length?"current":"")});
+  const current=$("passage").children[typed.length]; if(current){const p=current.offsetTop-$("passage").offsetTop;$("passage").scrollTop=Math.max(0,p-55);}
+  $("hint").style.display=started?"none":"block";
+ }
+ function metrics(){
+  const elapsed=Math.max(1,duration-remaining),minutes=elapsed/60;
+  correct=[...typed].filter((c,i)=>c===target[i]).length;
+  errors=[...typed].filter((c,i)=>c!==target[i]).length;
+  const speed=Math.round((level==="hard"?correct:correct/5)/minutes)||0;
+  const acc=typed.length?Math.round(correct/typed.length*100):100;
+  const values=keystrokes.map(k=>k.speed);let consistency="–";
+  if(values.length>2){const avg=values.reduce((a,b)=>a+b,0)/values.length;const variance=values.reduce((a,b)=>a+(b-avg)**2,0)/values.length;consistency=Math.max(0,Math.round(100-(Math.sqrt(variance)/(avg||1))*100))+"%";}
+  $("speed").textContent=speed;$("accuracy").textContent=acc+"%";$("errors").textContent=errors;$("correct").textContent=correct;$("consistency").textContent=consistency;$("timeLeft").textContent=remaining;
+  $("progress").style.width=((duration-remaining)/duration*100)+"%";
+  return {speed,acc,consistency};
+ }
+ function start(){if(started||finished)return;started=true;$("hint").style.display="none";timer=setInterval(()=>{remaining--;metrics();if(remaining<=0)finish()},1000);}
+ function beep(){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=level==="hard"?650:520;gain.gain.value=.025;osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.045)}catch(e){}}
+ function inputChar(ch){
+  if(finished)return;if(!started)start();if(typed.length>=target.length)return;
+  typed+=ch;keystrokes.push({speed:typed.length/(Math.max(1,duration-remaining)/60)});
+  beep();updatePassage();metrics();if(typed.length>=target.length)finish();
+ }
+ function handleKey(e){
+  if(finished||$("results").hidden===false)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Tab"||e.key==="Escape"){e.preventDefault();return}
+  if(e.key==="Backspace"){e.preventDefault();if(!started)start();typed=typed.slice(0,-1);updatePassage();metrics();return}
+  if(e.key==="Enter"){e.preventDefault();if(target[typed.length]==="\n")inputChar("\n");return}
+  if(e.key.length===1){e.preventDefault();inputChar(e.key)}
+ }
+ function finish(){
+  if(finished)return;finished=true;clearInterval(timer);remaining=Math.max(0,remaining);const m=metrics();
+  const previous=Number(localStorage.getItem("glasskey-best-"+level)||0),isBest=m.speed>previous&&typed.length>0;
+  if(isBest)localStorage.setItem("glasskey-best-"+level,String(m.speed));
+  $("resultLevel").textContent=level.toUpperCase()+" · "+duration+" SECONDS";
+  $("resultSpeed").textContent=m.speed;$("resultUnit").textContent=level==="hard"?"NPM":"WPM";
+  $("personalBest").hidden=!isBest;
+  $("summary").textContent=typed.length?`You typed ${typed.length} characters with ${m.acc}% accuracy. ${isBest?"A new personal best — excellent work!":"Keep practicing to improve your score."}`:"No characters were typed. Give it another go.";
+  const items=[["Accuracy",m.acc+"%"],["Consistency",m.consistency],["Total errors",errors],["Best streak",bestStreak()],["Correct chars",correct],["Incorrect chars",errors],["Time taken",(duration-remaining)+"s"],["Speed",m.speed+" "+(level==="hard"?"NPM":"WPM")]];
+  $("resultGrid").innerHTML=items.map(([a,b])=>`<div class="rbox"><span>${a}</span><b>${b}</b></div>`).join("");
+  $("ringFill").style.strokeDashoffset=327-(Math.min(100,m.acc)/100*327);
+  $("results").hidden=false;$("closeResults").focus();
+ }
+ function bestStreak(){let bestRun=0,run=0;[...typed].forEach((c,i)=>{if(c===target[i]){run++;bestRun=Math.max(bestRun,run)}else run=0});return bestRun}
+ function reset(){clearInterval(timer);timer=null;started=false;finished=false;typed="";remaining=duration;errors=0;correct=0;keystrokes=[];target=choosePassage();$("results").hidden=true;$("speedLabel").textContent=level==="hard"?"NPM":"WPM";$("description").textContent=descriptions[level];$("timeLeft").textContent=duration;$("speed").textContent="0";$("accuracy").textContent="100%";$("errors").textContent="0";$("correct").textContent="0";$("consistency").textContent="–";$("progress").style.width="0%";drawPassage();}
+ function setLevel(v){level=v;document.querySelectorAll("[data-level]").forEach(b=>b.classList.toggle("active",b.dataset.level===v));reset()}
+ function setDuration(v){duration=Number(v);document.querySelectorAll("[data-time]").forEach(b=>b.classList.toggle("active",Number(b.dataset.time)===duration));reset()}
+ $("levels").addEventListener("click",e=>{const b=e.target.closest("[data-level]");if(b)setLevel(b.dataset.level)});
+ $("durations").addEventListener("click",e=>{const b=e.target.closest("[data-time]");if(b)setDuration(b.dataset.time)});
+ $("sound").addEventListener("click",()=>{$("sound").setAttribute("aria-pressed",String(soundOn=!soundOn))});
+ $("restart").addEventListener("click",reset);$("retry").addEventListener("click",reset);
+ $("other").addEventListener("click",()=>{const order=["easy","medium","hard"];setLevel(order[(order.indexOf(level)+1)%order.length])});
+ $("closeResults").addEventListener("click",()=>{$("results").hidden=true;$("arena").focus()});
+ $("arena").addEventListener("click",()=>$("arena").focus());
+ document.addEventListener("keydown",handleKey);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("results").hidden){$("results").hidden=true;$("arena").focus()}else if(e.key==="Tab"&&!e.shiftKey&&$("results").hidden){e.preventDefault();reset()}});
+ document.addEventListener("keydown",e=>{
+  const pressed=e.key===" "?" ":e.key;
+  const el=[...$("keyboard").querySelectorAll(".key")].find(node=>node.dataset.key===pressed.toLowerCase()||node.dataset.shift===pressed);
+  if(el){el.classList.add("pressed");setTimeout(()=>el.classList.remove("pressed"),100)}
+ });
+ makeKeyboard();reset();
+})();
+</script>
+</body>
+</html>

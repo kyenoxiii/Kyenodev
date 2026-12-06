@@ -3,11 +3,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#14281e">
+    <meta name="theme-color" content="#FFFFFF">
+    <script>
+        (() => {
+            const savedTheme = window.localStorage.getItem('kyeno-theme');
+            const theme = savedTheme === 'dark' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = theme;
+            document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#080808' : '#FFFFFF';
+        })();
+    </script>
     <title>Kyeno Dev</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -16,6 +24,10 @@
     <aside class="sidebar" aria-label="Portfolio navigation">
         <div class="side-top">
             <a class="brand" href="#home" data-view="home"><span class="brand-first">KYLE</span><span class="brand-last">GUILLANO.</span></a>
+            <button class="theme-button" data-theme-toggle type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <i class="theme-button-icon theme-button-icon--moon" data-lucide="moon" aria-hidden="true"></i>
+                <i class="theme-button-icon theme-button-icon--sun" data-lucide="sun" aria-hidden="true"></i>
+            </button>
             <button id="menu-trigger" class="menu-trigger" type="button" aria-label="Toggle navigation" aria-controls="main-navigation" aria-expanded="false"><span id="menu-icon" aria-hidden="true"><i data-lucide="house"></i></span></button>
         </div>
         <div class="sidebar-center">
@@ -44,7 +56,6 @@
                     <p class="video-note">Introduction video coming soon. Reach out to start a conversation.</p>
                 </div>
                 <div class="hero-main">
-                    <span class="eyebrow">Hello, I'm Kyle Guillano</span>
                     <h1 id="hero-heading">Ideas made<br><span class="accent">to matter.</span></h1>
                     <div class="hero-bottom">
                         <p class="hero-description">Where technology meets creativity, ideas become possibilities, and possibilities become something real.</p>
@@ -334,6 +345,7 @@
         </div>
     </main>
 </div>
+@include('components.typing-test-modal')
     <div id="cv-modal" class="cv-modal" role="dialog" aria-modal="true" aria-labelledby="cv-modal-heading" aria-describedby="cv-modal-description" hidden>
         <div class="cv-modal-backdrop" data-cv-close></div>
         <section class="cv-modal-dialog">
