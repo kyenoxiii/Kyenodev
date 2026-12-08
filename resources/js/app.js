@@ -1,6 +1,7 @@
 import './bootstrap';
 import './components/chibi-companion.js';
 import './components/typing-test.js';
+import './components/project-idea-deck.js';
 
 const views = [...document.querySelectorAll('.view')];
 const links = [...document.querySelectorAll('[data-view]')];
@@ -772,6 +773,26 @@ function activateMobileProjectCategory(categoryId, direction = null) {
         dot.setAttribute('aria-selected', active ? 'true' : 'false');
     });
 }
+
+document.addEventListener('kyeno:project-reveal', (event) => {
+    const { projectId, categoryId } = event.detail || {};
+    const target = projectId ? document.getElementById(projectId) : null;
+    const category = categoryId ? document.getElementById(categoryId) : null;
+    if (!target || !category) return;
+
+    activateMobileProjectCategory(categoryId);
+    requestAnimationFrame(() => {
+        const contentRect = content.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        content.scrollTo({
+            top: content.scrollTop + targetRect.top - contentRect.top - 32,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+        target.classList.add('is-project-targeted');
+        target.focus({ preventScroll: true });
+        window.setTimeout(() => target.classList.remove('is-project-targeted'), 1800);
+    });
+});
 
 projectDots.forEach((dot) => {
     dot.addEventListener('click', (event) => {

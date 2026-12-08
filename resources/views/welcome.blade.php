@@ -285,19 +285,48 @@
                     @endforeach
                 </div>
             </div>
-                <div class="project-categories">
-                    @foreach ([
+                @php
+                    $projectCategories = [
                         ['web-development', 'Web Development', 'Web experiences designed to be clear, useful, and memorable.', [['8534460', 'A softer way forward', 'Brand identity · Art direction'], ['3184423', 'Built for better days', 'Digital experience · Strategy']]],
                         ['ai-automation', 'AI & Automation', 'Thoughtful systems that reduce friction and give good ideas room to grow.', [['1647962', 'Digital, made human', 'Web experience · Digital design']]],
                         ['data-research', 'Data & Research', 'Research-led thinking that turns signals into practical direction.', [['7302118', 'Find the useful signal', 'Research · Insight mapping']]],
                         ['game-development', 'Game Development', 'Playful worlds and interactions built around curiosity and connection.', [['8534460', 'A world worth exploring', 'Game systems · Interaction design']]],
                         ['creative-multimedia', 'Creative & Multimedia Production', 'Visual stories, motion, and content with a clear point of view.', [['3184423', 'Made to be remembered', 'Creative direction · Multimedia']]]
-                    ] as $category)
+                    ];
+                @endphp
+                <section class="idea-showcase" data-idea-showcase role="region" aria-label="Project showcase" aria-roledescription="project card carousel">
+                    <div class="idea-deck-controls">
+                        <button class="idea-arrow" type="button" data-idea-direction="backward" aria-label="Accelerate carousel backward to ×3 speed" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="idea-icon-normal" d="M19 12H5m7 7-7-7 7-7"/><path class="idea-icon-fast" d="m19 5-7 7 7 7V5Zm-7 0-7 7 7 7V5Z"/></svg></button>
+                        <div class="idea-deck" data-idea-deck tabindex="0" aria-label="Project cards">
+                        @foreach ($projectCategories as $category)
+                            @foreach ($category[3] as $project)
+                                <div class="idea-card" data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View {{ $project[1] }} project overview">
+                                            <img src="https://images.pexels.com/photos/{{ $project[0] }}/pexels-photo-{{ $project[0] }}.jpeg" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>{{ $category[1] }}</span><h4>{{ $project[1] }}</h4><p>{{ $project[2] }}</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="eyebrow">{{ $category[1] }}</span><h4>{{ $project[1] }}</h4><p>{{ $category[2] }}</p><p class="idea-card-type">{{ $project[2] }}</p>
+                                            <a class="idea-card-project-link" href="#project-detail-{{ $category[0] }}-{{ \Illuminate\Support\Str::slug($project[1]) }}" data-idea-project-link="project-detail-{{ $category[0] }}-{{ \Illuminate\Support\Str::slug($project[1]) }}" data-idea-category="{{ $category[0] }}">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @endforeach
+                        </div>
+                        <button class="idea-arrow" type="button" data-idea-direction="forward" aria-label="Accelerate carousel forward to ×3 speed" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="idea-icon-normal" d="M5 12h14m-7-7 7 7-7 7"/><path class="idea-icon-fast" d="m5 5 7 7-7 7V5Zm7 0 7 7-7 7V5Z"/></svg></button>
+                    </div>
+                    <span class="idea-sr-only" data-idea-status aria-live="polite">Carousel moving at normal speed</span>
+                </section>
+                <div class="project-categories">
+                    @foreach ($projectCategories as $category)
                         <section id="{{ $category[0] }}" class="project-category" aria-labelledby="{{ $category[0] }}-heading">
                             <div class="project-category-head"><div><span class="eyebrow">Project category</span><h3 id="{{ $category[0] }}-heading">{{ $category[1] }}</h3></div><p>{{ $category[2] }}</p></div>
                             <div class="project-grid">
                                 @foreach ($category[3] as $project)
-                                    <article class="project-card"><img class="project-image" src="https://images.pexels.com/photos/{{ $project[0] }}/pexels-photo-{{ $project[0] }}.jpeg" alt="{{ $project[1] }}" loading="lazy"><div class="project-info"><div><h3>{{ $project[1] }}</h3><p>{{ $project[2] }}</p></div><span class="project-number">{{ $loop->iteration < 10 ? '0' . $loop->iteration : $loop->iteration }}</span></div></article>
+                                    <article id="project-detail-{{ $category[0] }}-{{ \Illuminate\Support\Str::slug($project[1]) }}" class="project-card" tabindex="-1"><img class="project-image" src="https://images.pexels.com/photos/{{ $project[0] }}/pexels-photo-{{ $project[0] }}.jpeg" alt="{{ $project[1] }}" loading="lazy"><div class="project-info"><div><h3>{{ $project[1] }}</h3><p>{{ $project[2] }}</p></div><span class="project-number">{{ $loop->iteration < 10 ? '0' . $loop->iteration : $loop->iteration }}</span></div></article>
                                 @endforeach
                             </div>
                         </section>
