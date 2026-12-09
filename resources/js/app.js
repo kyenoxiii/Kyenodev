@@ -2,6 +2,7 @@ import './bootstrap';
 import './components/chibi-companion.js';
 import './components/typing-test.js';
 import './components/project-idea-deck.js';
+import './components/project-overview.js';
 
 const views = [...document.querySelectorAll('.view')];
 const links = [...document.querySelectorAll('[data-view]')];

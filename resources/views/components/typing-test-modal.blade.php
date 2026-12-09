@@ -15,28 +15,21 @@
                     <button data-level="medium" type="button">Medium</button>
                     <button data-level="hard" type="button">Hard</button>
                 </div>
-                <div class="seg" id="typing-durations" role="group" aria-label="Duration">
-                    <button data-time="30" type="button">30s</button>
-                    <button class="active" data-time="60" type="button">60s</button>
-                    <button data-time="120" type="button">120s</button>
-                </div>
                 <button class="tog" id="typing-sound" type="button" aria-pressed="false">
                     <span class="sw" aria-hidden="true"></span>Sound
                 </button>
             </section>
             <p class="muted lvl-desc" id="typing-description"></p>
             <section class="stats" aria-live="polite">
-                <div class="stat glass time"><span>Time left</span><b id="typing-time-left">60</b></div>
                 <div class="stat glass"><span id="typing-speed-label">WPM</span><b id="typing-speed">0</b></div>
                 <div class="stat glass"><span>Accuracy</span><b id="typing-accuracy">100%</b></div>
                 <div class="stat glass"><span>Errors</span><b id="typing-errors">0</b></div>
                 <div class="stat glass"><span>Correct chars</span><b id="typing-correct">0</b></div>
                 <div class="stat glass"><span>Consistency</span><b id="typing-consistency">–</b></div>
             </section>
-            <div class="prog" aria-hidden="true"><i id="typing-progress"></i></div>
             <div class="arena glass" id="typing-arena" tabindex="0" role="textbox" aria-label="Typing passage. Focus here and type the displayed text.">
                 <div class="text" id="typing-passage"></div>
-                <div class="hint" id="typing-hint">Start typing · Tab to restart · Esc to close</div>
+                <div class="hint" id="typing-hint">Start typing · Esc for restart options</div>
             </div>
             <div class="kb-wrap">
                 <div class="kb glass" id="typing-keyboard" aria-hidden="true"></div>
@@ -44,7 +37,7 @@
         </div>
         <div class="modal" id="typing-results" hidden>
             <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="typing-result-title">
-                <p class="eyebrow" id="typing-result-level">EASY · 60 SECONDS</p>
+                <p class="eyebrow" id="typing-result-level">EASY · COMPLETED</p>
                 <h2 id="typing-result-title">Results</h2>
                 <div class="rhero">
                     <div class="ring">
@@ -64,6 +57,16 @@
                     <button class="btn primary" id="typing-retry" type="button">Retry</button>
                     <button class="btn" id="typing-other" type="button">Try another difficulty</button>
                     <button class="btn ghost" id="typing-close-results" type="button">Close</button>
+                </div>
+            </section>
+        </div>
+        <div class="modal restart-prompt" id="typing-restart-prompt" hidden>
+            <section class="sheet glass" role="alertdialog" aria-modal="true" aria-labelledby="typing-restart-title">
+                <h2 id="typing-restart-title">Restart?</h2>
+                <p class="sum">Your current run will be lost.</p>
+                <div class="cta">
+                    <button class="btn primary" id="typing-restart-yes" type="button">Yes</button>
+                    <button class="btn" id="typing-restart-no" type="button">No</button>
                 </div>
             </section>
         </div>

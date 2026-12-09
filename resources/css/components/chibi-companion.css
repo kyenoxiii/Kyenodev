@@ -206,6 +206,10 @@
         width: clamp(126px, 34vw, 170px);
     }
 
+    .kyeno-chibi__dialogue-actions [data-typing-test-open] {
+        display: none !important;
+    }
+
     .kyeno-chibi__dialogue-actions {
         gap: 6px;
         margin-top: 10px;
@@ -218,6 +222,7 @@
 
     .kyeno-chibi__dialogue--left {
         top: 72%;
+        transform-origin: right center;
     }
 }
 

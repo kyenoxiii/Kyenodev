@@ -323,16 +323,109 @@
                 <div class="project-categories">
                     @foreach ($projectCategories as $category)
                         <section id="{{ $category[0] }}" class="project-category" aria-labelledby="{{ $category[0] }}-heading">
-                            <div class="project-category-head"><div><span class="eyebrow">Project category</span><h3 id="{{ $category[0] }}-heading">{{ $category[1] }}</h3></div><p>{{ $category[2] }}</p></div>
+                            <div class="project-category-head"><h3 id="{{ $category[0] }}-heading">{{ $category[1] }}</h3><p>{{ $category[2] }}</p></div>
                             <div class="project-grid">
                                 @foreach ($category[3] as $project)
-                                    <article id="project-detail-{{ $category[0] }}-{{ \Illuminate\Support\Str::slug($project[1]) }}" class="project-card" tabindex="-1"><img class="project-image" src="https://images.pexels.com/photos/{{ $project[0] }}/pexels-photo-{{ $project[0] }}.jpeg" alt="{{ $project[1] }}" loading="lazy"><div class="project-info"><div><h3>{{ $project[1] }}</h3><p>{{ $project[2] }}</p></div><span class="project-number">{{ $loop->iteration < 10 ? '0' . $loop->iteration : $loop->iteration }}</span></div></article>
+                                    @php
+                                        $isResearchFeature = $category[0] === 'data-research' && $loop->first;
+                                        $projectSlug = \Illuminate\Support\Str::slug($project[1]);
+                                        $projectDetailId = 'project-detail-' . $category[0] . '-' . $projectSlug;
+                                        $projectImage = $isResearchFeature
+                                            ? asset('Images/project imgaes/data & reserach/1.png')
+                                            : 'https://images.pexels.com/photos/' . $project[0] . '/pexels-photo-' . $project[0] . '.jpeg';
+                                        $projectGallery = $isResearchFeature
+                                            ? implode('|', [
+                                                asset('Images/project imgaes/data & reserach/1.png'),
+                                                asset('Images/project imgaes/data & reserach/2.png'),
+                                                asset('Images/project imgaes/data & reserach/3.png'),
+                                            ])
+                                            : $projectImage;
+                                        $projectSummary = $isResearchFeature
+                                            ? 'Research-driven e-commerce support combining product and competitor analysis, structured data preparation, and AI-assisted visual content creation.'
+                                            : $category[2];
+                                        $projectOverview = $isResearchFeature
+                                            ? 'Worked on e-commerce research and content preparation tasks, supporting product information gathering, competitor analysis, data organization, and AI-generated product imagery.'
+                                            : $project[2];
+                                    @endphp
+                                    <article id="{{ $projectDetailId }}" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="{{ $projectImage }}" alt="{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy"><h3>{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}</h3><p>{{ $isResearchFeature ? 'Seller Universe · Remote VA / Research & Data Assistant' : $project[2] }}</p></div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">{{ $loop->iteration < 10 ? '0' . $loop->iteration : $loop->iteration }}</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-id="{{ $projectDetailId }}"
+                                                    data-project-category="{{ $category[1] }}"
+                                                    data-project-badge="{{ $isResearchFeature ? 'Professional Experience' : $category[1] }}"
+                                                    data-project-title="{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}"
+                                                    data-project-meta="{{ $project[2] }}"
+                                                    data-project-organization="{{ $isResearchFeature ? 'Seller Universe' : '' }}"
+                                                    data-project-role="{{ $isResearchFeature ? 'Remote VA / Research & Data Assistant' : '' }}"
+                                                    data-project-summary="{{ $projectSummary }}"
+                                                    data-project-overview-copy="{{ $projectOverview }}"
+                                                    data-project-image="{{ $projectImage }}"
+                                                    data-project-gallery="{{ $projectGallery }}"
+                                                    data-project-services="{{ $isResearchFeature ? 'Product Research|Competitor Analysis|CSV Preparation|AI Image Generation|Data Organization|Quality Assurance' : '' }}"
+                                                    data-project-skills="{{ $isResearchFeature ? 'Product Research|Excel|CSV|AI Tools|E-commerce' : '' }}"
+                                                    data-project-deliverables="{{ $isResearchFeature ? 'Product Data CSV|Generated Images' : '' }}">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
                                 @endforeach
                             </div>
                         </section>
                     @endforeach
                 </div>
             </section>
+            <div class="project-overview-modal" data-project-overview-modal hidden>
+                <div class="project-overview-scrim" data-project-overview-close></div>
+                <section class="project-overview-dialog" role="dialog" aria-modal="true" aria-labelledby="project-overview-title" tabindex="-1">
+                    <header class="project-overview-header">
+                        <span class="project-overview-category"><span aria-hidden="true">▣</span> <span data-project-overview-category></span></span>
+                        <button class="project-overview-close" type="button" data-project-overview-close aria-label="Close project overview">×</button>
+                    </header>
+                    <div class="project-overview-layout">
+                        <div class="project-overview-copy">
+                            <h2 id="project-overview-title" data-project-overview-title></h2>
+                            <p class="project-overview-meta" data-project-overview-meta></p>
+                            <p class="project-overview-summary" data-project-overview-summary></p>
+                            <section class="project-overview-block" data-project-services-block hidden>
+                                <h3>Services Provided</h3>
+                                <div class="project-overview-tags" data-project-services></div>
+                            </section>
+                            <section class="project-overview-block">
+                                <h3>Project Overview</h3>
+                                <p data-project-overview-description></p>
+                            </section>
+                            <section class="project-overview-block" data-project-skills-block hidden>
+                                <h3>Skills &amp; Tools</h3>
+                                <div class="project-overview-tags" data-project-skills></div>
+                            </section>
+                        </div>
+                        <div class="project-overview-gallery">
+                            <button class="project-overview-image-open" type="button" data-project-image-open aria-label="Open large project image preview">
+                                <img data-project-overview-image alt="" loading="lazy">
+                            </button>
+                            <div class="project-overview-thumbnails" data-project-overview-thumbnails></div>
+                            <section class="project-overview-deliverables" data-project-deliverables-block hidden>
+                                <h3><span aria-hidden="true">◇</span> Project Deliverables</h3>
+                                <div class="project-overview-deliverable-grid" data-project-deliverables></div>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="project-image-preview" data-project-image-preview hidden>
+                <button class="project-image-preview-scrim" type="button" data-image-preview-close aria-label="Close image preview"></button>
+                <section class="project-image-preview-dialog" role="dialog" aria-modal="true" aria-label="Project image preview">
+                    <button class="project-image-preview-close" type="button" data-image-preview-close aria-label="Close image preview">×</button>
+                    <button class="project-image-preview-arrow is-previous" type="button" data-image-preview-direction="previous" aria-label="Previous image">‹</button>
+                    <img data-project-image-preview-image alt="">
+                    <button class="project-image-preview-arrow is-next" type="button" data-image-preview-direction="next" aria-label="Next image">›</button>
+                </section>
+            </div>
             @include('partials.closing', ['eyebrow' => 'Your idea could be next', 'title' => "Let's create", 'accent' => 'with intention.', 'copy' => "Looking for a creative partner? I’d love to hear about your project.", 'subject' => 'Project quote request'])
         </div>
 

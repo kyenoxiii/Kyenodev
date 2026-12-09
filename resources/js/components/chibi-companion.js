@@ -98,6 +98,8 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
     const kyenoChibiAngryDialogue = 'I told you not to pop it.';
     const kyenoChibiStartledDialogue = 'You startled me!';
     const kyenoChibiSleepingDialogue = 'While I\'m sleeping, you can ask me\nsomething or try the Typing Test.';
+    const kyenoChibiMobileIntroductionDialogue = 'Don\'t pop the bubble\nI\'m sitting on!';
+    const kyenoChibiMobileDialogue = 'While I\'m sleeping you can ask anything about me';
     const kyenoChibiTickleDialogue = 'Stop! That tickles me!';
     const kyenoChibiTickleLaughingDialogue = "Ahahaha! Stop, I can't take it!";
     const kyenoChibiSleepingIdle = [
@@ -301,11 +303,27 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         if (kyenoChibiGiantBubblePopped) {
             kyenoChibiUpdateSleepingDialogueLayout();
         }
-        return kyenoChibiSetDialogue(kyenoChibiSleepingDialogue, animationSignal, true);
+        const sleepingDialogue = window.matchMedia('(max-width: 650px)').matches
+            ? kyenoChibiMobileDialogue
+            : kyenoChibiSleepingDialogue;
+        return kyenoChibiSetDialogue(sleepingDialogue, animationSignal, true);
     }
 
     function kyenoChibiUpdateSleepingDialogueLayout() {
         if (!kyenoChibiSleepingDialogueActive || !kyenoChibiGiantBubblePopped) {
+            return;
+        }
+
+        if (window.matchMedia('(max-width: 650px)').matches) {
+            if (!kyenoChibiPositionDialogueLeft()) {
+                const dialogueWidth = kyenoChibiGetSleepingDialogueWidth();
+                kyenoChibiSetDialogueSide(false);
+                kyenoChibiSetDialogueAbove(true);
+                kyenoChibiPositionDialogueAbove(
+                    dialogueWidth,
+                    kyenoChibiGetDialogueFontSize(dialogueWidth),
+                );
+            }
             return;
         }
 
@@ -500,6 +518,25 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
             kyenoChibiDialogue.style.removeProperty('--kyeno-chibi-dialogue-proximity-shift-x');
         }
         kyenoChibiUpdateDialogueCorner();
+    }
+
+    function kyenoChibiPositionDialogueLeft() {
+        const characterRect = kyenoChibiRoot.getBoundingClientRect();
+        const availableWidth = (characterRect.left - 16) / 0.75;
+        if (availableWidth < 140) {
+            return false;
+        }
+
+        kyenoChibiSetDialogueBesideSleepingZ(false);
+        kyenoChibiSetDialogueAbove(false);
+        kyenoChibiSetDialogueUpperRight(false);
+        kyenoChibiSetDialogueSide(true);
+        const width = Math.min(340, availableWidth);
+        kyenoChibiSetDialogueSize(width, kyenoChibiGetDialogueFontSize(width));
+        kyenoChibiDialogue.style.removeProperty('--kyeno-chibi-dialogue-shift-x');
+        kyenoChibiDialogue.style.removeProperty('--kyeno-chibi-dialogue-shift-y');
+        kyenoChibiDialogue.style.removeProperty('--kyeno-chibi-dialogue-proximity-shift-x');
+        return true;
     }
 
     function kyenoChibiSetDialogueAbove(isAbove) {
@@ -938,23 +975,25 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiRoot.style.left = `${characterLeft}px`;
         kyenoChibiRoot.style.top = `${characterTop}px`;
 
-        kyenoChibiSetDialogueSide(false);
-        kyenoChibiSetDialogueUpperRight(false);
-        kyenoChibiSetDialogueAbove(true);
-        if (!kyenoChibiPositionDialogueBesideSleepingZ()) {
-            kyenoChibiSetDialogueBesideSleepingZ(false);
-            const fallbackDialogueWidth = Math.min(
-                kyenoChibiSleepingDialogueActive
-                    ? kyenoChibiGetSleepingDialogueWidth()
-                    : window.innerWidth <= 650 ? 240 : kyenoChibiDialoguePreferredWidth,
-                kyenoChibiSleepingDialogueActive
-                    ? kyenoChibiSleepingDialoguePreferredWidth
-                    : window.innerWidth - 32,
-            );
-            kyenoChibiPositionDialogueAbove(
-                fallbackDialogueWidth,
-                kyenoChibiGetDialogueFontSize(kyenoChibiGetExpectedLandingDialogueWidth()),
-            );
+        if (!window.matchMedia('(max-width: 650px)').matches || !kyenoChibiPositionDialogueLeft()) {
+            kyenoChibiSetDialogueSide(false);
+            kyenoChibiSetDialogueUpperRight(false);
+            kyenoChibiSetDialogueAbove(true);
+            if (!kyenoChibiPositionDialogueBesideSleepingZ()) {
+                kyenoChibiSetDialogueBesideSleepingZ(false);
+                const fallbackDialogueWidth = Math.min(
+                    kyenoChibiSleepingDialogueActive
+                        ? kyenoChibiGetSleepingDialogueWidth()
+                        : window.innerWidth <= 650 ? 240 : kyenoChibiDialoguePreferredWidth,
+                    kyenoChibiSleepingDialogueActive
+                        ? kyenoChibiSleepingDialoguePreferredWidth
+                        : window.innerWidth - 32,
+                );
+                kyenoChibiPositionDialogueAbove(
+                    fallbackDialogueWidth,
+                    kyenoChibiGetDialogueFontSize(kyenoChibiGetExpectedLandingDialogueWidth()),
+                );
+            }
         }
         kyenoChibiFollowFrame = window.requestAnimationFrame(kyenoChibiFollowBubble);
     }
@@ -1009,10 +1048,12 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
         kyenoChibiShadow.style.left = `${landingLeft + characterWidth / 2}px`;
 
         if (window.innerWidth <= 650) {
-            kyenoChibiSetDialogueSide(false);
-            kyenoChibiSetDialogueUpperRight(false);
-            kyenoChibiSetDialogueAbove(true);
-            kyenoChibiPositionDialogueAbove();
+            if (!kyenoChibiPositionDialogueLeft()) {
+                kyenoChibiSetDialogueSide(false);
+                kyenoChibiSetDialogueUpperRight(false);
+                kyenoChibiSetDialogueAbove(true);
+                kyenoChibiPositionDialogueAbove();
+            }
             return;
         }
 
@@ -1033,7 +1074,9 @@ document.addEventListener('kyeno:tech-stack-ready', () => {
     async function kyenoChibiRunInitialSleeping(signal, showIntroductionDialogue = false) {
         if (showIntroductionDialogue) {
             if (!await kyenoChibiShowDialogueDuringFrames(
-                kyenoChibiIntroductionDialogue,
+                window.matchMedia('(max-width: 650px)').matches
+                    ? kyenoChibiMobileIntroductionDialogue
+                    : kyenoChibiIntroductionDialogue,
                 kyenoChibiSleepingIntro,
                 signal,
             )) {

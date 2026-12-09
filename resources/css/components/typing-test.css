@@ -211,8 +211,7 @@ body.kyeno-typing-open {
     margin: 0 auto 28px;
 }
 
-.kyeno-typing-modal .stat,
-.kyeno-typing-modal .stat.time {
+.kyeno-typing-modal .stat {
     display: flex;
     min-width: 54px;
     min-height: 0;
@@ -238,27 +237,10 @@ body.kyeno-typing-open {
     white-space: nowrap;
 }
 
-.kyeno-typing-modal .stat:nth-child(1) { order: 3; }
-.kyeno-typing-modal .stat:nth-child(2) { order: 1; }
-.kyeno-typing-modal .stat:nth-child(3) { order: 2; }
+.kyeno-typing-modal .stat:nth-child(1) { order: 1; }
+.kyeno-typing-modal .stat:nth-child(2) { order: 2; }
+.kyeno-typing-modal .stat:nth-child(3) { order: 3; }
 .kyeno-typing-modal .stat:nth-child(n + 4) { display: none; }
-
-.kyeno-typing-modal .prog {
-    order: 2;
-    width: min(900px, 100%);
-    height: 1px;
-    overflow: hidden;
-    margin: 0 auto 18px;
-    background: transparent;
-}
-
-.kyeno-typing-modal .prog i {
-    display: block;
-    width: 0;
-    height: 100%;
-    background: var(--theme-typing-progress);
-    transition: width .2s;
-}
 
 .kyeno-typing-modal .arena {
     order: 3;
@@ -289,7 +271,18 @@ body.kyeno-typing-open {
 .kyeno-typing-modal .text span.correct { color: var(--theme-primary-text); }
 
 .kyeno-typing-modal .text span.incorrect {
-    color: var(--theme-typing-wrong);
+    color: #ef4444;
+}
+
+.kyeno-typing-modal .text.shake {
+    animation: kyeno-typing-error-shake .22s ease;
+}
+
+@keyframes kyeno-typing-error-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    50% { transform: translateX(3px); }
+    75% { transform: translateX(-2px); }
 }
 
 .kyeno-typing-modal .text span.current {
@@ -430,6 +423,24 @@ body.kyeno-typing-open {
     padding: 30px;
     background: var(--theme-secondary-bg);
     box-shadow: 0 24px 80px var(--theme-shadow-strong);
+}
+
+.kyeno-typing-modal .restart-prompt {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.kyeno-typing-modal .restart-prompt .sheet.glass {
+    border-color: var(--theme-glass-border);
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--theme-glass-start) 72%, transparent),
+        color-mix(in srgb, var(--theme-glass-end) 72%, transparent)
+    );
+    box-shadow: 0 16px 44px var(--theme-shadow-strong), inset 0 1px var(--theme-glass-highlight);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
 }
 
 .kyeno-typing-modal .eyebrow {
@@ -612,6 +623,7 @@ body.kyeno-typing-open {
 
 @media (prefers-reduced-motion: reduce) {
     .kyeno-typing-modal .text span.current,
+    .kyeno-typing-modal .text.shake,
     .kyeno-typing-modal .ring circle.rf {
         animation: none;
         transition: none;

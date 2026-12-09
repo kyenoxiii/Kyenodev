@@ -9,17 +9,24 @@ if (showcase && deck) {
         card.style.setProperty('--idea-index', index);
         track.append(card);
     });
-    originals.forEach((card) => {
-        const copy = card.cloneNode(true);
-        copy.classList.add('idea-card--duplicate');
-        copy.setAttribute('aria-hidden', 'true');
-        copy.inert = true;
-        track.append(copy);
-    });
+    function appendRepeatedCards() {
+        originals.forEach((card) => {
+            const copy = card.cloneNode(true);
+            copy.classList.add('idea-card--duplicate');
+            const flipButton = copy.querySelector('[data-idea-flip]');
+            if (flipButton) flipButton.setAttribute('aria-label', `${flipButton.getAttribute('aria-label')} (repeated card)`);
+            track.append(copy);
+        });
+    }
+    appendRepeatedCards();
+    originals.forEach((card) => track.append(card));
+    appendRepeatedCards();
+    appendRepeatedCards();
     deck.append(track);
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let openedCard = null;
+    let centerFrame = 0;
 
     function setPaused(paused) {
         track.classList.toggle('is-paused', paused || reducedMotion.matches || !showcase.closest('.view')?.classList.contains('active'));
@@ -28,40 +35,111 @@ if (showcase && deck) {
     function closeCard(restoreFocus = true) {
         if (!openedCard) return;
         const card = openedCard;
+        window.cancelAnimationFrame(centerFrame);
+        centerFrame = 0;
         card.classList.remove('is-flipped');
         card.querySelector('.idea-card-back')?.setAttribute('aria-hidden', 'true');
         if (card.querySelector('.idea-card-back')) card.querySelector('.idea-card-back').inert = true;
         card.querySelector('[data-idea-flip]')?.setAttribute('aria-expanded', 'false');
         openedCard = null;
-        setPaused(deck.matches(':hover') || deck.contains(document.activeElement));
+        setPaused(false);
         if (restoreFocus) card.querySelector('[data-idea-flip]')?.focus();
+    }
+
+    function centerCard(card) {
+        const deckRect = deck.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const shift = deckRect.left + deckRect.width / 2 - (cardRect.left + cardRect.width / 2);
+        const animation = track.getAnimations().find((item) => item.animationName === 'idea-carousel');
+        const duration = Number(animation?.effect?.getTiming().duration);
+        const groupWidth = track.getBoundingClientRect().width / 4;
+        if (!animation || !duration || !groupWidth) {
+            const currentShift = Number.parseFloat(window.getComputedStyle(track).translate) || 0;
+            track.style.translate = `${currentShift + shift}px 0`;
+            return card;
+        }
+
+        const direction = track.classList.contains('is-reversed') ? -1 : 1;
+        const currentTime = Number(animation.currentTime || 0);
+        let nextTime = currentTime - (shift * duration) / (groupWidth * direction);
+        let groupOffset = 0;
+        if (nextTime < 0) {
+            nextTime += duration;
+            groupOffset = direction;
+        } else if (nextTime >= duration) {
+            nextTime -= duration;
+            groupOffset = -direction;
+        }
+
+        let centeredCard = card;
+        if (groupOffset) {
+            const cards = [...track.querySelectorAll('[data-idea-card]')];
+            const cardIndex = cards.indexOf(card);
+            const repeatedCard = cards[cardIndex + groupOffset * originals.length];
+            if (repeatedCard) {
+                card.classList.remove('is-flipped');
+                card.querySelector('.idea-card-back')?.setAttribute('aria-hidden', 'true');
+                if (card.querySelector('.idea-card-back')) card.querySelector('.idea-card-back').inert = true;
+                card.querySelector('[data-idea-flip]')?.setAttribute('aria-expanded', 'false');
+                repeatedCard.classList.add('is-flipped');
+                repeatedCard.querySelector('.idea-card-back')?.setAttribute('aria-hidden', 'false');
+                if (repeatedCard.querySelector('.idea-card-back')) repeatedCard.querySelector('.idea-card-back').inert = false;
+                repeatedCard.querySelector('[data-idea-flip]')?.setAttribute('aria-expanded', 'true');
+                centeredCard = repeatedCard;
+                openedCard = repeatedCard;
+            }
+        }
+
+        animation.currentTime = nextTime;
+        track.style.removeProperty('translate');
+        return centeredCard;
     }
 
     function flipCard(card) {
         if (openedCard && openedCard !== card) closeCard();
         if (openedCard === card) return;
         openedCard = card;
+        setPaused(true);
         card.classList.add('is-flipped');
         card.querySelector('.idea-card-back')?.setAttribute('aria-hidden', 'false');
         if (card.querySelector('.idea-card-back')) card.querySelector('.idea-card-back').inert = false;
         card.querySelector('[data-idea-flip]')?.setAttribute('aria-expanded', 'true');
-        setPaused(true);
-        card.querySelector('[data-idea-close]')?.focus();
+        window.cancelAnimationFrame(centerFrame);
+        centerFrame = window.requestAnimationFrame(() => {
+            centerFrame = 0;
+            if (openedCard === card) {
+                const centeredCard = centerCard(card);
+                centeredCard.querySelector('[data-idea-close]')?.focus();
+            }
+        });
     }
 
-    deck.addEventListener('pointerenter', () => setPaused(true));
+    window.addEventListener('resize', () => {
+        if (!openedCard) return;
+        const card = openedCard;
+        window.cancelAnimationFrame(centerFrame);
+        centerFrame = window.requestAnimationFrame(() => {
+            centerFrame = 0;
+            if (openedCard === card) {
+                const centeredCard = centerCard(card);
+                if (centeredCard !== card && card.contains(document.activeElement)) {
+                    centeredCard.querySelector('[data-idea-close]')?.focus();
+                }
+            }
+        });
+    });
+
     deck.addEventListener('pointerleave', () => {
         if (!openedCard) setPaused(false);
     });
-    deck.addEventListener('focusin', () => setPaused(true));
     deck.addEventListener('focusout', (event) => {
-        if (!openedCard && !deck.contains(event.relatedTarget)) setPaused(deck.matches(':hover'));
+        if (!openedCard && !deck.contains(event.relatedTarget)) setPaused(false);
     });
     deck.addEventListener('click', (event) => {
         const close = event.target.closest('[data-idea-close]');
         const flip = event.target.closest('[data-idea-flip]');
         if (close) closeCard();
-        else if (flip && !flip.closest('.idea-card--duplicate')) flipCard(flip.closest('[data-idea-card]'));
+        else if (flip) flipCard(flip.closest('[data-idea-card]'));
     });
     document.addEventListener('pointerdown', (event) => {
         if (openedCard && !showcase.contains(event.target)) closeCard(false);
@@ -139,17 +217,17 @@ if (showcase && deck) {
         if (!hasEntered) {
             hasEntered = true;
             showcase.classList.add('is-entered');
-            entranceTimer = window.setTimeout(() => setPaused(deck.matches(':hover') || Boolean(openedCard)), reducedMotion.matches ? 0 : 820);
+            entranceTimer = window.setTimeout(() => setPaused(Boolean(openedCard)), reducedMotion.matches ? 0 : 820);
         } else {
-            setPaused(deck.matches(':hover') || Boolean(openedCard));
+            setPaused(Boolean(openedCard));
         }
     });
     if (projectsView) visibilityObserver.observe(projectsView, { attributes: true, attributeFilter: ['class', 'hidden'] });
-    reducedMotion.addEventListener('change', () => setPaused(deck.matches(':hover') || Boolean(openedCard)));
+    reducedMotion.addEventListener('change', () => setPaused(Boolean(openedCard)));
     if (projectsView?.classList.contains('active')) {
         hasEntered = true;
         showcase.classList.add('is-entered');
-        setTimeout(() => setPaused(deck.matches(':hover')), reducedMotion.matches ? 0 : 820);
+        setTimeout(() => setPaused(Boolean(openedCard)), reducedMotion.matches ? 0 : 820);
     } else {
         setPaused(true);
     }

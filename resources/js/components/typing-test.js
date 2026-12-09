@@ -70,11 +70,12 @@ if (modal) {
     ];
 
     let level = 'easy';
-    let duration = 60;
-    let remaining = duration;
     let started = false;
     let finished = false;
-    let timer = null;
+    let startedAt = 0;
+    let pausedAt = 0;
+    let pausedMs = 0;
+    let autoResetTimer = null;
     let typed = '';
     let target = '';
     let errors = 0;
@@ -86,6 +87,7 @@ if (modal) {
     let previousFocus = null;
     let previousLayoutInert = false;
     const keyFlashTimeouts = new Set();
+    const AUTO_RESET_DELAY = 5000;
 
     function choosePassage() {
         const list = passages[level];
@@ -148,7 +150,8 @@ if (modal) {
     }
 
     function metrics() {
-        const elapsed = Math.max(1, duration - remaining);
+        const now = pausedAt || Date.now();
+        const elapsed = started ? Math.max(1, (now - startedAt - pausedMs) / 1000) : 1;
         const minutes = elapsed / 60;
         correct = [...typed].filter((character, index) => character === target[index]).length;
         errors = [...typed].filter((character, index) => character !== target[index]).length;
@@ -168,21 +171,15 @@ if (modal) {
         $('errors').textContent = errors;
         $('correct').textContent = correct;
         $('consistency').textContent = consistency;
-        $('time-left').textContent = remaining;
-        $('progress').style.width = `${((duration - remaining) / duration) * 100}%`;
-
-        return { speed, accuracy, consistency };
+        return { speed, accuracy, consistency, elapsed };
     }
 
     function start() {
         if (started || finished) return;
         started = true;
+        startedAt = Date.now();
+        pausedMs = 0;
         $('hint').style.display = 'none';
-        timer = window.setInterval(() => {
-            remaining -= 1;
-            metrics();
-            if (remaining <= 0) finish();
-        }, 1000);
     }
 
     function beep() {
@@ -208,9 +205,16 @@ if (modal) {
         if (!started) start();
 
         typed += character;
-        keystrokes.push({ speed: typed.length / (Math.max(1, duration - remaining) / 60) });
+        const elapsed = Math.max(1, ((pausedAt || Date.now()) - startedAt - pausedMs) / 1000);
+        keystrokes.push({ speed: typed.length / (elapsed / 60) });
         beep();
         updatePassage();
+        if (character !== target[typed.length - 1]) {
+            const passage = $('passage');
+            passage.classList.remove('shake');
+            void passage.offsetWidth;
+            passage.classList.add('shake');
+        }
         metrics();
         if (typed.length >= target.length) finish();
     }
@@ -232,22 +236,20 @@ if (modal) {
     function finish() {
         if (finished) return;
         finished = true;
-        window.clearInterval(timer);
-        timer = null;
-        remaining = Math.max(0, remaining);
         const result = metrics();
         const storageKey = `glasskey-best-${level}`;
         const previousBest = Number(window.localStorage.getItem(storageKey) || 0);
         const isBest = result.speed > previousBest && typed.length > 0;
 
         if (isBest) window.localStorage.setItem(storageKey, String(result.speed));
-        $('result-level').textContent = `${level.toUpperCase()} · ${duration} SECONDS`;
+        $('result-level').textContent = `${level.toUpperCase()} · COMPLETED`;
         $('result-speed').textContent = result.speed;
         $('result-unit').textContent = level === 'hard' ? 'NPM' : 'WPM';
         $('personal-best').hidden = !isBest;
         $('summary').textContent = typed.length
             ? `You typed ${typed.length} characters with ${result.accuracy}% accuracy. ${isBest ? 'A new personal best — excellent work!' : 'Keep practicing to improve your score.'}`
             : 'No characters were typed. Give it another go.';
+        $('summary').textContent += ' A new round will start automatically.';
 
         const items = [
             ['Accuracy', `${result.accuracy}%`],
@@ -256,7 +258,7 @@ if (modal) {
             ['Best streak', bestStreak()],
             ['Correct chars', correct],
             ['Incorrect chars', errors],
-            ['Time taken', `${duration - remaining}s`],
+            ['Time taken', `${Math.round(result.elapsed)}s`],
             ['Speed', `${result.speed} ${level === 'hard' ? 'NPM' : 'WPM'}`],
         ];
         $('result-grid').innerHTML = items.map(([label, value]) => (
@@ -266,30 +268,38 @@ if (modal) {
         modal.querySelector('[data-typing-test]').inert = true;
         $('results').hidden = false;
         $('close-results').focus();
+        autoResetTimer = window.setTimeout(() => {
+            if (!modal.hidden && $('restart-prompt').hidden) {
+                reset();
+                $('arena').focus({ preventScroll: true });
+            }
+        }, AUTO_RESET_DELAY);
     }
 
     function reset() {
-        window.clearInterval(timer);
-        timer = null;
+        window.clearTimeout(autoResetTimer);
+        autoResetTimer = null;
         started = false;
         finished = false;
+        startedAt = 0;
+        pausedAt = 0;
+        pausedMs = 0;
         typed = '';
-        remaining = duration;
         errors = 0;
         correct = 0;
         keystrokes = [];
         target = choosePassage();
         modal.querySelector('[data-typing-test]').inert = false;
         $('results').hidden = true;
+        $('restart-prompt').hidden = true;
         $('speed-label').textContent = level === 'hard' ? 'NPM' : 'WPM';
         $('description').textContent = descriptions[level];
-        $('time-left').textContent = duration;
         $('speed').textContent = '0';
         $('accuracy').textContent = '100%';
         $('errors').textContent = '0';
         $('correct').textContent = '0';
         $('consistency').textContent = '–';
-        $('progress').style.width = '0%';
+        $('passage').classList.remove('shake');
         drawPassage();
     }
 
@@ -299,27 +309,43 @@ if (modal) {
             button.classList.toggle('active', button.dataset.level === value);
         });
         reset();
+        $('arena').focus({ preventScroll: true });
     }
 
-    function setDuration(value) {
-        duration = Number(value);
-        modal.querySelectorAll('[data-time]').forEach((button) => {
-            button.classList.toggle('active', Number(button.dataset.time) === duration);
-        });
-        reset();
+    function openRestartPrompt() {
+        if (started && !finished && !pausedAt) pausedAt = Date.now();
+        $('restart-prompt').hidden = false;
+        modal.querySelector('[data-typing-test]').inert = true;
+        $('results').inert = true;
+        $('restart-no').focus();
     }
 
-    function closeResults() {
-        $('results').hidden = true;
-        modal.querySelector('[data-typing-test]').inert = false;
-        $('arena').focus();
+    function closeRestartPrompt() {
+        $('restart-prompt').hidden = true;
+        if (pausedAt) {
+            pausedMs += Date.now() - pausedAt;
+            pausedAt = 0;
+        }
+        modal.querySelector('[data-typing-test]').inert = finished;
+        $('results').inert = false;
+        if (!$('results').hidden) {
+            window.clearTimeout(autoResetTimer);
+            autoResetTimer = window.setTimeout(() => {
+                if (!modal.hidden && $('restart-prompt').hidden) {
+                    reset();
+                    $('arena').focus({ preventScroll: true });
+                }
+            }, AUTO_RESET_DELAY);
+            $('retry').focus();
+        }
+        else $('arena').focus();
     }
 
     function closeModal() {
         if (modal.hidden) return;
 
-        window.clearInterval(timer);
-        timer = null;
+        window.clearTimeout(autoResetTimer);
+        autoResetTimer = null;
         keydownController?.abort();
         keydownController = null;
         keyFlashTimeouts.forEach((timeout) => window.clearTimeout(timeout));
@@ -338,18 +364,12 @@ if (modal) {
     function handleKeydown(event) {
         if (event.key === 'Escape') {
             event.preventDefault();
-            if (!$('results').hidden) closeResults();
-            else closeModal();
+            if (!$('restart-prompt').hidden) closeRestartPrompt();
+            else openRestartPrompt();
             return;
         }
 
         if (event.key === 'Tab') {
-            if ($('results').hidden && !event.shiftKey && document.activeElement === $('arena')) {
-                event.preventDefault();
-                reset();
-                return;
-            }
-
             const focusables = visibleFocusables(modal);
             const first = focusables[0];
             const last = focusables[focusables.length - 1];
@@ -411,14 +431,10 @@ if (modal) {
         if (layout) layout.inert = true;
 
         level = 'easy';
-        duration = 60;
         soundOn = false;
         $('sound').setAttribute('aria-pressed', 'false');
         modal.querySelectorAll('[data-level]').forEach((button) => {
             button.classList.toggle('active', button.dataset.level === level);
-        });
-        modal.querySelectorAll('[data-time]').forEach((button) => {
-            button.classList.toggle('active', Number(button.dataset.time) === duration);
         });
         reset();
 
@@ -435,8 +451,6 @@ if (modal) {
         if (target.closest('[data-typing-close]')) closeModal();
         else if (target.closest('#typing-levels [data-level]')) {
             setLevel(target.closest('[data-level]').dataset.level);
-        } else if (target.closest('#typing-durations [data-time]')) {
-            setDuration(target.closest('[data-time]').dataset.time);
         } else if (target.closest('#typing-sound')) {
             soundOn = !soundOn;
             $('sound').setAttribute('aria-pressed', String(soundOn));
@@ -448,7 +462,13 @@ if (modal) {
             setLevel(order[(order.indexOf(level) + 1) % order.length]);
             $('arena').focus();
         } else if (target.closest('#typing-close-results')) {
-            closeResults();
+            reset();
+            $('arena').focus();
+        } else if (target.closest('#typing-restart-yes')) {
+            reset();
+            $('arena').focus();
+        } else if (target.closest('#typing-restart-no')) {
+            closeRestartPrompt();
         } else if (target.closest('#typing-arena')) {
             $('arena').focus();
         }
