@@ -1,3 +1,5 @@
+import '../../css/components/project-idea-deck.css';
+
 const showcase = document.querySelector('[data-idea-showcase]');
 const deck = showcase?.querySelector('[data-idea-deck]');
 

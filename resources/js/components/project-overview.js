@@ -29,7 +29,6 @@ if (projectsView && modal) {
     const skills = modal.querySelector('[data-project-skills]');
     const deliverablesBlock = modal.querySelector('[data-project-deliverables-block]');
     const deliverables = modal.querySelector('[data-project-deliverables]');
-    const overviewButtons = [...projectsView.querySelectorAll('[data-project-overview]')];
     let opener = null;
     let activeGallery = [];
     let activeImageIndex = 0;
@@ -57,6 +56,7 @@ if (projectsView && modal) {
 
     function openOverview(button) {
         opener = button;
+        dialog.inert = false;
         const gallery = button.dataset.projectGallery.split('|').filter(Boolean);
         activeGallery = gallery.length ? gallery : [button.dataset.projectImage];
         activeImageTitle = button.dataset.projectTitle;
@@ -121,6 +121,7 @@ if (projectsView && modal) {
     function closeOverview() {
         if (modal.hidden) return;
         imagePreview.hidden = true;
+        dialog.inert = false;
         modal.hidden = true;
         document.body.classList.remove('project-overview-open');
         opener?.focus({ preventScroll: true });
@@ -136,6 +137,7 @@ if (projectsView && modal) {
 
     function openImagePreview() {
         showPreviewImage(activeImageIndex);
+        dialog.inert = true;
         imagePreview.hidden = false;
         previewClose.focus();
     }
@@ -143,6 +145,7 @@ if (projectsView && modal) {
     function closeImagePreview() {
         if (imagePreview.hidden) return;
         imagePreview.hidden = true;
+        dialog.inert = false;
         modal.querySelector('[data-project-image-open]').focus({ preventScroll: true });
     }
 
@@ -162,16 +165,7 @@ if (projectsView && modal) {
         if (event.target.closest('[data-project-overview-close]')) closeOverview();
     });
 
-    document.addEventListener('click', (event) => {
-        const navigationLink = event.target.closest('[data-view]');
-        if (navigationLink && navigationLink.dataset.view !== 'projects' && !modal.hidden) {
-            closeOverview();
-        }
-    }, true);
-
-    window.addEventListener('kyeno:view-will-change', (event) => {
-        if (event.detail?.view !== 'projects') closeOverview();
-    });
+    window.addEventListener('kyeno:view-leaving-projects', closeOverview);
 
     document.addEventListener('keydown', (event) => {
         if (modal.hidden) return;
@@ -183,6 +177,17 @@ if (projectsView && modal) {
                 showPreviewImage(activeImageIndex + 1);
             } else if (event.key === 'ArrowLeft') {
                 showPreviewImage(activeImageIndex - 1);
+            } else if (event.key === 'Tab') {
+                const focusables = [...imagePreview.querySelectorAll('button:not([disabled]):not([tabindex="-1"])')];
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             }
             return;
         }

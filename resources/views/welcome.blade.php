@@ -354,7 +354,6 @@
                                             <div class="project-info-actions">
                                                 <span class="project-number">{{ $loop->iteration < 10 ? '0' . $loop->iteration : $loop->iteration }}</span>
                                                 <button class="project-overview-trigger" type="button" data-project-overview
-                                                    data-project-id="{{ $projectDetailId }}"
                                                     data-project-category="{{ $category[1] }}"
                                                     data-project-badge="{{ $isResearchFeature ? 'Professional Experience' : $category[1] }}"
                                                     data-project-title="{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}"
@@ -419,7 +418,7 @@
                 </section>
             </div>
             <div class="project-image-preview" data-project-image-preview hidden>
-                <button class="project-image-preview-scrim" type="button" data-image-preview-close aria-label="Close image preview"></button>
+                <button class="project-image-preview-scrim" type="button" tabindex="-1" data-image-preview-close aria-label="Close image preview"></button>
                 <section class="project-image-preview-dialog" role="dialog" aria-modal="true" aria-label="Project image preview">
                     <button class="project-image-preview-close" type="button" data-image-preview-close aria-label="Close image preview">×</button>
                     <button class="project-image-preview-arrow is-previous" type="button" data-image-preview-direction="previous" aria-label="Previous image">‹</button>
@@ -474,9 +473,9 @@
         <section class="cv-modal-dialog">
             <button class="cv-modal-close" type="button" data-cv-close aria-label="Close CV preview"><i data-lucide="x" aria-hidden="true"></i></button>
             <div class="cv-modal-preview">
-                <img src="/Images/kyenocv.png" alt="Preview of Kyle Guillano's CV" loading="eager">
+                <img src="{{ asset('Images/kyenocv.png') }}" alt="Preview of Kyle Guillano's CV" loading="eager">
             </div>
-            <a class="cv-modal-download" href="/Images/kyenocv.pdf" download="Kyle_Guillano_CV.pdf"><i data-lucide="download" aria-hidden="true"></i> Download PDF</a>
+            <a class="cv-modal-download" href="{{ asset('Images/kyenocv.docx') }}" download="Kyle_Guillano_CV.docx"><i data-lucide="download" aria-hidden="true"></i> Download CV (.docx)</a>
         </section>
     </div>
 <div id="inquiry-modal" class="inquiry-modal" hidden>

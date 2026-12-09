@@ -1,4 +1,3 @@
-import './bootstrap';
 import './components/chibi-companion.js';
 import './components/typing-test.js';
 import './components/project-idea-deck.js';
@@ -109,6 +108,8 @@ const homeTechClusterTooltipMessages = [
 ];
 const homeTechClusterTooltipOwner = 'home-tech-cluster';
 let transitionTimer;
+let scrollVisualFrame = 0;
+let scrollStorageTimer = 0;
 let workplaceCarouselTimer = null;
 let workplaceSlideIndex = 0;
 let homeTechAnimationFrame = null;
@@ -612,7 +613,14 @@ function syncHomeTechBubbleAnimation(view = null) {
 createHomeTechBubbles();
 document.dispatchEvent(new Event('kyeno:tech-stack-ready'));
 window.addEventListener('resize', placeHomeTechBubbles);
-window.addEventListener('pagehide', stopHomeTechClusterTooltip);
+window.addEventListener('pagehide', () => {
+    stopHomeTechClusterTooltip();
+    if (scrollStorageTimer) {
+        window.clearTimeout(scrollStorageTimer);
+        window.localStorage.setItem(scrollStorageKey, String(content.scrollTop));
+        scrollStorageTimer = 0;
+    }
+});
 document.addEventListener('visibilitychange', () => syncHomeTechBubbleAnimation());
 homeTechPrefersReducedMotion.addEventListener('change', () => syncHomeTechBubbleAnimation());
 syncHomeTechBubbleAnimation();
@@ -641,13 +649,21 @@ function updateMenuIcon(view) {
 
 function showView(name, focus = false, animate = false) {
     const selected = views.find((view) => view.id === name) || views[0];
+    if (selected.id !== 'projects') {
+        window.dispatchEvent(new CustomEvent('kyeno:view-leaving-projects'));
+    }
     if (selected.classList.contains('active') && !animate) {
         syncNavigation(selected);
         return;
     }
 
     const swap = () => {
-        window.dispatchEvent(new CustomEvent('kyeno:view-will-change', { detail: { view: selected.id } }));
+        if (scrollVisualFrame) {
+            window.cancelAnimationFrame(scrollVisualFrame);
+            scrollVisualFrame = 0;
+        }
+        window.clearTimeout(scrollStorageTimer);
+        scrollStorageTimer = 0;
         views.forEach((view) => {
             const active = view === selected;
             view.hidden = !active;
@@ -1382,9 +1398,18 @@ function updateProjectCategory() {
 }
 
 content.addEventListener('scroll', () => {
-    window.localStorage.setItem(scrollStorageKey, String(content.scrollTop));
-    updateProjectsMorph();
-    updateProjectCategory();
+    if (!scrollVisualFrame) {
+        scrollVisualFrame = window.requestAnimationFrame(() => {
+            scrollVisualFrame = 0;
+            updateProjectsMorph();
+            updateProjectCategory();
+        });
+    }
+    window.clearTimeout(scrollStorageTimer);
+    scrollStorageTimer = window.setTimeout(() => {
+        window.localStorage.setItem(scrollStorageKey, String(content.scrollTop));
+        scrollStorageTimer = 0;
+    }, 160);
 }, { passive: true });
 updateProjectsMorph();
 updateProjectCategory();
