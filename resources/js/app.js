@@ -647,6 +647,7 @@ function showView(name, focus = false, animate = false) {
     }
 
     const swap = () => {
+        window.dispatchEvent(new CustomEvent('kyeno:view-will-change', { detail: { view: selected.id } }));
         views.forEach((view) => {
             const active = view === selected;
             view.hidden = !active;

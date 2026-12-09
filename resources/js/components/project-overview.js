@@ -25,6 +25,7 @@ if (projectsView && modal) {
     const servicesBlock = modal.querySelector('[data-project-services-block]');
     const services = modal.querySelector('[data-project-services]');
     const skillsBlock = modal.querySelector('[data-project-skills-block]');
+    const skillsHeading = modal.querySelector('[data-project-skills-heading]');
     const skills = modal.querySelector('[data-project-skills]');
     const deliverablesBlock = modal.querySelector('[data-project-deliverables-block]');
     const deliverables = modal.querySelector('[data-project-deliverables]');
@@ -77,6 +78,7 @@ if (projectsView && modal) {
         servicesBlock.hidden = !servicesValue;
         fillTags(skills, skillsValue);
         skillsBlock.hidden = !skillsValue;
+        skillsHeading.textContent = button.dataset.projectSkillsHeading || 'Skills & Tools';
         deliverables.replaceChildren();
         deliverablesValue.split('|').filter(Boolean).forEach((label, index) => {
             const card = document.createElement('div');
@@ -158,6 +160,17 @@ if (projectsView && modal) {
     });
     modal.addEventListener('click', (event) => {
         if (event.target.closest('[data-project-overview-close]')) closeOverview();
+    });
+
+    document.addEventListener('click', (event) => {
+        const navigationLink = event.target.closest('[data-view]');
+        if (navigationLink && navigationLink.dataset.view !== 'projects' && !modal.hidden) {
+            closeOverview();
+        }
+    }, true);
+
+    window.addEventListener('kyeno:view-will-change', (event) => {
+        if (event.detail?.view !== 'projects') closeOverview();
     });
 
     document.addEventListener('keydown', (event) => {

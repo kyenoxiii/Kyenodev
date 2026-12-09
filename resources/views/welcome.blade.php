@@ -341,10 +341,10 @@
                                             ])
                                             : $projectImage;
                                         $projectSummary = $isResearchFeature
-                                            ? 'Research-driven e-commerce support combining product and competitor analysis, structured data preparation, and AI-assisted visual content creation.'
+                                            ? 'E-commerce research, data preparation, and AI-assisted visual content for Shopify landing pages.'
                                             : $category[2];
                                         $projectOverview = $isResearchFeature
-                                            ? 'Worked on e-commerce research and content preparation tasks, supporting product information gathering, competitor analysis, data organization, and AI-generated product imagery.'
+                                            ? "This project involved supporting the development of e-commerce product landing pages for Shopify. My responsibilities included gathering product information, conducting competitor research, organizing product data into structured CSV files, and generating AI-assisted product imagery.\n\nThe objective was to prepare the necessary product information and visual assets for presentation within an e-commerce storefront."
                                             : $project[2];
                                     @endphp
                                     <article id="{{ $projectDetailId }}" class="project-card" tabindex="-1">
@@ -365,8 +365,9 @@
                                                     data-project-overview-copy="{{ $projectOverview }}"
                                                     data-project-image="{{ $projectImage }}"
                                                     data-project-gallery="{{ $projectGallery }}"
-                                                    data-project-services="{{ $isResearchFeature ? 'Product Research|Competitor Analysis|CSV Preparation|AI Image Generation|Data Organization|Quality Assurance' : '' }}"
-                                                    data-project-skills="{{ $isResearchFeature ? 'Product Research|Excel|CSV|AI Tools|E-commerce' : '' }}"
+                                                    data-project-services="{{ $isResearchFeature ? 'Product Research|Competitor Analysis|CSV Preparation|AI Image Generation|Data Organization|Quality Assurance|Shopify' : '' }}"
+                                                    data-project-skills="{{ $isResearchFeature ? 'Excel|AI Tools|Shopify' : '' }}"
+                                                    data-project-skills-heading="{{ $isResearchFeature ? 'Tools' : '' }}"
                                                     data-project-deliverables="{{ $isResearchFeature ? 'Product Data CSV|Generated Images' : '' }}">
                                                     Project Overview
                                                 </button>
@@ -400,7 +401,7 @@
                                 <p data-project-overview-description></p>
                             </section>
                             <section class="project-overview-block" data-project-skills-block hidden>
-                                <h3>Skills &amp; Tools</h3>
+                                <h3 data-project-skills-heading>Skills &amp; Tools</h3>
                                 <div class="project-overview-tags" data-project-skills></div>
                             </section>
                         </div>

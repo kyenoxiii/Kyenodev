@@ -19,6 +19,7 @@
 .project-overview-block{padding:11px 0;border-top:1px solid var(--theme-border)}
 .project-overview-block h3{margin:0 0 10px;font-size:15px;font-weight:750}
 .project-overview-block p{margin:0}
+.project-overview-block [data-project-overview-description]{white-space:pre-line}
 .project-overview-tags{display:flex;flex-wrap:wrap;gap:8px}
 .project-overview-tags span{padding:8px 12px;border:1px solid var(--theme-border);border-radius:999px;background:var(--theme-nav-bg);color:var(--theme-secondary-text);font-size:11px;font-weight:650}
 .project-overview-gallery{min-width:0}
