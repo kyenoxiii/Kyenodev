@@ -1,0 +1,41 @@
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.testing.example
+/auth.json
+
+# Dependencies
+/node_modules
+/vendor
+
+# Git
+.git
+.gitignore
+
+# Laravel generated files
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/logs/*
+/bootstrap/cache/*.php
+
+# Local database
+/database/database.sqlite
+
+# Development and temporary files
+.phpunit.result.cache
+.phpunit.cache
+*.log
+*.tmp
+*.temp
+
+# IDE and OS files
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+
+# Docker
