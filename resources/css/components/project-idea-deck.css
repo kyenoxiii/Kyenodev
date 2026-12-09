@@ -15,22 +15,30 @@
 .idea-track.is-reversed{animation-direction:reverse}
 .idea-track.is-forward{animation-direction:normal}
 @keyframes idea-carousel{from{transform:translate3d(calc(-25% + var(--idea-overlap)),0,0)}to{transform:translate3d(calc(-50% + var(--idea-overlap)),0,0)}}
-.idea-card{width:clamp(225px,25vw,300px);height:370px;flex:none;margin-left:calc(0px - var(--idea-overlap));perspective:1100px;transition:transform .45s cubic-bezier(.2,.75,.25,1)}
+.idea-card{width:clamp(225px,25vw,300px);height:400px;flex:none;margin-left:calc(0px - var(--idea-overlap));perspective:1100px;filter:blur(0);opacity:1;transition:transform .45s cubic-bezier(.2,.75,.25,1),filter .28s ease,opacity .28s ease}
+.idea-showcase.has-open-card .idea-card:not(.is-flipped){filter:blur(4px);opacity:.58}
+.idea-showcase.has-open-card .idea-card:not(.is-flipped){cursor:pointer}
+.idea-showcase.has-open-card .idea-card:not(.is-flipped):hover{z-index:21;filter:blur(0);opacity:1}
 .idea-showcase:not(.is-entered) .idea-card{transform:translate3d(calc(var(--idea-index)* -7px),0,0) rotateZ(calc(var(--idea-index)* -1deg));z-index:calc(10 - var(--idea-index))}
-.idea-card:hover:not(:focus-within){z-index:3;transform:translateY(-9px) scale(1.035)}
+.idea-card:hover:not(:focus-within){z-index:3;transform:translateY(-7px) scale(1.025)}
 .idea-card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.2,.75,.25,1)}
 .idea-card.is-flipped,.idea-card.is-flipped:hover,.idea-card.is-flipped:focus-within{z-index:20;transform:none}
 .idea-card.is-flipped .idea-card-inner{transform:rotateY(180deg)}
 .idea-card-face{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--theme-border);border-radius:18px;background:var(--theme-card-bg);color:var(--theme-primary-text);box-shadow:0 18px 36px var(--theme-shadow);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .idea-card-front{padding:0;text-align:left;cursor:pointer}
 .idea-card-front:focus-visible,.idea-card-close:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}
-.idea-card-front img{display:block;width:100%;height:57%;object-fit:cover}
+.idea-card-front img{display:block;width:100%;height:57%;flex:none;object-fit:cover}
 .idea-card-caption{display:flex;flex:1;flex-direction:column;align-items:stretch;padding:17px calc(19px + var(--idea-overlap)) 16px 19px}
+.idea-card--research .idea-card-caption{padding-top:13px;padding-bottom:12px}
+.idea-card--research .idea-card-caption h4{font-size:20px;margin-top:5px;margin-bottom:5px}
+.idea-card--research .idea-card-caption p{font-size:11px;line-height:1.35}
+.idea-card--research .idea-card-hint{padding-top:6px}
 .idea-card-caption>span:first-child{max-width:100%;color:var(--theme-accent);font-size:10px;font-weight:700;letter-spacing:.12em;line-height:1.4;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere}
 .idea-card-caption h4,.idea-card-back h4{width:100%;overflow-wrap:anywhere;font-family:"Anton",sans-serif;font-size:26px;font-weight:400;line-height:1.02;text-transform:uppercase;white-space:normal;margin:9px 0 7px}
 .idea-card-caption p,.idea-card-back p{margin:0;color:var(--theme-muted-text);font-size:12px;line-height:1.5}
 .idea-card-hint{margin-top:auto;padding-top:10px;color:var(--theme-secondary-text);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .idea-card-back{transform:rotateY(180deg);padding:25px 21px;background:var(--theme-secondary-bg)}
+.idea-card-category-badge{align-self:flex-start;max-width:calc(100% - 45px);padding:7px 11px;border:1px solid var(--theme-border);border-radius:999px;background:var(--theme-nav-bg);color:var(--theme-secondary-text);font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.25;text-transform:uppercase}
 .idea-card-back h4{font-size:30px;margin:14px 0 10px}
 .idea-card-back .idea-card-type{padding-top:15px}
 .idea-card-close{position:absolute;top:12px;right:12px;width:34px;height:34px;border:1px solid var(--theme-border);border-radius:50%;background:var(--theme-card-bg);color:var(--theme-primary-text);font-size:24px;line-height:1;cursor:pointer}

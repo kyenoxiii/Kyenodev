@@ -747,10 +747,9 @@ function selectProjectCategory(link) {
     updateProjectsMorph();
     const contentRect = content.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
-    const islandHeight = projectIsland?.classList.contains('is-morphed')
-        ? projectIsland.getBoundingClientRect().height
-        : 0;
-    const targetScrollTop = content.scrollTop + targetRect.top - contentRect.top - islandHeight - 28;
+    const islandHeight = projectIsland?.getBoundingClientRect().height || 0;
+    const navigationClearance = window.innerWidth <= 650 ? 28 : 48;
+    const targetScrollTop = content.scrollTop + targetRect.top - contentRect.top - islandHeight - navigationClearance;
     content.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
     window.requestAnimationFrame(() => {
         updateProjectsMorph();
@@ -1366,32 +1365,36 @@ function updateProjectCategory() {
             projectCategories.forEach((category) => category.classList.remove('is-active'));
             activeCategory.classList.add('is-active');
         }
+        const marker = content.getBoundingClientRect().top + 140;
+        const categoryReached = projectCategories.some((category) => category.getBoundingClientRect().top <= marker);
         projectLinks.forEach((link) => {
-            const active = link.dataset.projectTarget === activeCategory.id;
+            const active = categoryReached && link.dataset.projectTarget === activeCategory.id;
             link.classList.toggle('is-active', active);
-            link.setAttribute('aria-current', active ? 'true' : 'false');
+            if (active) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
         });
         projectDots.forEach((dot) => {
-            const active = dot.dataset.projectDot === activeCategory.id;
+            const active = categoryReached && dot.dataset.projectDot === activeCategory.id;
             dot.classList.toggle('is-active', active);
             dot.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         return;
     }
     const marker = content.getBoundingClientRect().top + 140;
-    let activeCategory = projectCategories[0];
+    let activeCategory = null;
     projectCategories.forEach((category) => {
         if (category.getBoundingClientRect().top <= marker) {
             activeCategory = category;
         }
     });
     projectLinks.forEach((link) => {
-        const active = link.dataset.projectTarget === activeCategory.id;
+        const active = activeCategory && link.dataset.projectTarget === activeCategory.id;
         link.classList.toggle('is-active', active);
-        link.setAttribute('aria-current', active ? 'true' : 'false');
+        if (active) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
     });
     projectDots.forEach((dot) => {
-        const active = dot.dataset.projectDot === activeCategory.id;
+        const active = activeCategory && dot.dataset.projectDot === activeCategory.id;
         dot.classList.toggle('is-active', active);
         dot.setAttribute('aria-selected', active ? 'true' : 'false');
     });

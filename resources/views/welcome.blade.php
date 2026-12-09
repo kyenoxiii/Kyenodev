@@ -275,7 +275,7 @@
             <section class="section content-inner"><div class="section-head projects-head"><div><span class="eyebrow"></span><h2 id="projects-heading">Projects</h2><p class="section-note">A selection of ideas turned into useful, memorable experiences.</p></div>
                 <nav class="project-island" aria-label="Project categories">
                     <button class="project-island-title" type="button" data-project-top aria-label="Return to Projects top">Projects</button>
-                    @foreach (['web-development' => ['Web Development', 'code-2'], 'ai-automation' => ['AI & Automation', 'bot'], 'data-research' => ['Data & Research', 'database'], 'game-development' => ['Game Development', 'gamepad-2'], 'creative-multimedia' => ['Creative & Multimedia ', 'palette']] as $category => [$label, $icon])
+                    @foreach (['web-development' => ['Web Development', 'code-2'], 'ai-automation' => ['AI & Automation', 'bot'], 'data-research' => ['Data & Research', 'database'], 'game-development' => ['Game Development', 'gamepad-2'], 'creative-multimedia' => ['Creative & Multimedia', 'palette']] as $category => [$label, $icon])
                         <a href="#{{ $category }}" data-project-target="{{ $category }}"><i data-lucide="{{ $icon }}" aria-hidden="true"></i><span>{{ in_array($category, ['web-development', 'game-development']) ? str_replace('Development', 'Dev', $label) : $label }}</span></a>
                     @endforeach
                 </nav>
@@ -289,9 +289,9 @@
                     $projectCategories = [
                         ['web-development', 'Web Development', 'Web experiences designed to be clear, useful, and memorable.', [['8534460', 'A softer way forward', 'Brand identity · Art direction'], ['3184423', 'Built for better days', 'Digital experience · Strategy']]],
                         ['ai-automation', 'AI & Automation', 'Thoughtful systems that reduce friction and give good ideas room to grow.', [['1647962', 'Digital, made human', 'Web experience · Digital design']]],
-                        ['data-research', 'Data & Research', 'Research-led thinking that turns signals into practical direction.', [['7302118', 'Find the useful signal', 'Research · Insight mapping']]],
+                        ['data-research', 'Data & Research', 'Research-led thinking that turns signals into practical direction.', [['7302118', 'E-commerce Product Research & Content Preparation', 'Seller Universe · Remote VA / Research & Data Assistant', asset('Images/project imgaes/data & reserach/1.png')]]],
                         ['game-development', 'Game Development', 'Playful worlds and interactions built around curiosity and connection.', [['8534460', 'A world worth exploring', 'Game systems · Interaction design']]],
-                        ['creative-multimedia', 'Creative & Multimedia Production', 'Visual stories, motion, and content with a clear point of view.', [['3184423', 'Made to be remembered', 'Creative direction · Multimedia']]]
+                        ['creative-multimedia', 'Creative & Multimedia', 'Visual stories, motion, and content with a clear point of view.', [['3184423', 'Made to be remembered', 'Creative direction · Multimedia']]]
                     ];
                 @endphp
                 <section class="idea-showcase" data-idea-showcase role="region" aria-label="Project showcase" aria-roledescription="project card carousel">
@@ -300,15 +300,15 @@
                         <div class="idea-deck" data-idea-deck tabindex="0" aria-label="Project cards">
                         @foreach ($projectCategories as $category)
                             @foreach ($category[3] as $project)
-                                <div class="idea-card" data-idea-card>
+                                <div class="idea-card {{ $category[0] === 'data-research' ? 'idea-card--research' : '' }}" data-idea-card>
                                     <div class="idea-card-inner">
                                         <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View {{ $project[1] }} project overview">
-                                            <img src="https://images.pexels.com/photos/{{ $project[0] }}/pexels-photo-{{ $project[0] }}.jpeg" alt="" loading="lazy">
+                                            <img src="{{ $project[3] ?? 'https://images.pexels.com/photos/' . $project[0] . '/pexels-photo-' . $project[0] . '.jpeg' }}" alt="" loading="lazy">
                                             <div class="idea-card-caption"><span>{{ $category[1] }}</span><h4>{{ $project[1] }}</h4><p>{{ $project[2] }}</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
                                         </button>
                                         <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
                                             <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
-                                            <span class="eyebrow">{{ $category[1] }}</span><h4>{{ $project[1] }}</h4><p>{{ $category[2] }}</p><p class="idea-card-type">{{ $project[2] }}</p>
+                                            <span class="idea-card-category-badge">{{ $category[1] }}</span><h4>{{ $project[1] }}</h4><p>{{ $category[2] }}</p><p class="idea-card-type">{{ $project[2] }}</p>
                                             <a class="idea-card-project-link" href="#project-detail-{{ $category[0] }}-{{ \Illuminate\Support\Str::slug($project[1]) }}" data-idea-project-link="project-detail-{{ $category[0] }}-{{ \Illuminate\Support\Str::slug($project[1]) }}" data-idea-category="{{ $category[0] }}">View Project <span aria-hidden="true">↗</span></a>
                                         </div>
                                     </div>
@@ -350,7 +350,17 @@
                                     <article id="{{ $projectDetailId }}" class="project-card" tabindex="-1">
                                         <img class="project-image" src="{{ $projectImage }}" alt="{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}" loading="lazy">
                                         <div class="project-info">
-                                            <div class="project-info-copy"><h3>{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}</h3><p>{{ $isResearchFeature ? 'Seller Universe · Remote VA / Research & Data Assistant' : $project[2] }}</p></div>
+                                            <div class="project-info-copy">
+                                                <h3>{{ $isResearchFeature ? 'E-commerce Product Research & Content Preparation' : $project[1] }}</h3>
+                                                <p>{{ $isResearchFeature ? 'Seller Universe · Remote VA / Research & Data Assistant' : $project[2] }}</p>
+                                                @if ($isResearchFeature)
+                                                    <ul class="project-service-list" aria-label="Project services">
+                                                        @foreach (['Product Research', 'Competitor Analysis', 'CSV Preparation', 'AI Image Generation', 'Data Organization', 'Quality Assurance', 'Shopify'] as $service)
+                                                            <li>{{ $service }}</li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
+                                            </div>
                                             <div class="project-info-actions">
                                                 <span class="project-number">{{ $loop->iteration < 10 ? '0' . $loop->iteration : $loop->iteration }}</span>
                                                 <button class="project-overview-trigger" type="button" data-project-overview

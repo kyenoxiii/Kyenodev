@@ -44,6 +44,7 @@ if (showcase && deck) {
         if (card.querySelector('.idea-card-back')) card.querySelector('.idea-card-back').inert = true;
         card.querySelector('[data-idea-flip]')?.setAttribute('aria-expanded', 'false');
         openedCard = null;
+        showcase.classList.remove('has-open-card');
         setPaused(false);
         if (restoreFocus) card.querySelector('[data-idea-flip]')?.focus();
     }
@@ -98,9 +99,10 @@ if (showcase && deck) {
     }
 
     function flipCard(card) {
-        if (openedCard && openedCard !== card) closeCard();
+        if (openedCard && openedCard !== card) closeCard(false);
         if (openedCard === card) return;
         openedCard = card;
+        showcase.classList.add('has-open-card');
         setPaused(true);
         card.classList.add('is-flipped');
         card.querySelector('.idea-card-back')?.setAttribute('aria-hidden', 'false');
@@ -142,6 +144,7 @@ if (showcase && deck) {
         const flip = event.target.closest('[data-idea-flip]');
         if (close) closeCard();
         else if (flip) flipCard(flip.closest('[data-idea-card]'));
+        else if (openedCard && event.target.closest('.idea-card-back') && !event.target.closest('a, button')) closeCard(false);
     });
     document.addEventListener('pointerdown', (event) => {
         if (openedCard && !showcase.contains(event.target)) closeCard(false);
@@ -159,6 +162,7 @@ if (showcase && deck) {
     let speed = 1;
     directionButtons.forEach((button) => {
         button.addEventListener('click', () => {
+            if (openedCard) closeCard(false);
             const direction = button.dataset.ideaDirection;
             const nextDirection = activeDirection === direction && speed === 3 ? null : direction;
             const nextSpeed = nextDirection === null ? 1 : activeDirection === direction ? speed + 1 : 2;
