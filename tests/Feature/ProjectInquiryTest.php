@@ -7,8 +7,10 @@ use App\Mail\ProjectInquiryConfirmation;
 use App\Mail\ProjectInquiryNotification;
 use App\Models\ProjectInquiry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -26,11 +28,9 @@ class ProjectInquiryTest extends TestCase
         parent::setUp();
 
         config([
-            'mail.default' => 'smtp',
-            'mail.mailers.smtp.host' => 'smtp.gmail.com',
-            'mail.mailers.smtp.username' => 'test@example.com',
-            'mail.mailers.smtp.password' => 'test-password',
-            'mail.from.address' => 'test@example.com',
+            'inquiries.notification_address' => 'owner@example.test',
+            'inquiries.relay_url' => 'https://script.google.com/macros/s/test/exec',
+            'inquiries.relay_secret' => 'test-relay-secret',
         ]);
     }
 
@@ -110,11 +110,11 @@ class ProjectInquiryTest extends TestCase
         ]);
     }
 
-    public function test_submission_is_not_accepted_without_smtp_configuration(): void
+    public function test_submission_is_not_accepted_without_https_relay_configuration(): void
     {
         Storage::fake('local');
         Queue::fake();
-        config(['mail.default' => 'log']);
+        config(['inquiries.relay_url' => 'http://script.google.com/macros/s/test/exec']);
 
         $this->postJson(route('inquiries.store'), $this->validPayload())
             ->assertServiceUnavailable()
@@ -125,6 +125,19 @@ class ProjectInquiryTest extends TestCase
         $this->assertDatabaseCount('project_inquiries', 0);
         $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
         $this->assertEmpty(Storage::disk('local')->allFiles());
+    }
+
+    public function test_submission_is_not_accepted_without_relay_secret(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        config(['inquiries.relay_secret' => null]);
+
+        $this->postJson(route('inquiries.store'), $this->validPayload())
+            ->assertServiceUnavailable();
+
+        $this->assertDatabaseCount('project_inquiries', 0);
+        $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
     }
 
     public function test_honeypot_submission_is_rejected(): void
@@ -153,6 +166,29 @@ class ProjectInquiryTest extends TestCase
 
         $this->assertDatabaseCount('project_inquiries', 1);
         $this->assertCount(1, Queue::pushed(SendProjectInquiryEmails::class));
+    }
+
+    public function test_duplicate_submission_can_retry_unsent_visitor_confirmation_without_changing_owner_status(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+        $inquiry->forceFill([
+            'owner_email_sent_at' => now(),
+            'notification_status' => 'sent',
+        ])->save();
+        $payload = $this->validPayload();
+        $payload['submission_token'] = $inquiry->submission_token;
+
+        $this->postJson(route('inquiries.store'), $payload)->assertAccepted();
+
+        $this->assertDatabaseCount('project_inquiries', 1);
+        $this->assertCount(1, Queue::pushed(SendProjectInquiryEmails::class));
+        $this->assertDatabaseHas('project_inquiries', [
+            'id' => $inquiry->id,
+            'notification_status' => 'sent',
+            'visitor_email_sent_at' => null,
+        ]);
     }
 
     public function test_signed_download_returns_the_pdf_and_rejects_tampered_links(): void
@@ -212,40 +248,170 @@ class ProjectInquiryTest extends TestCase
         $this->assertDatabaseCount('project_inquiries', 5);
     }
 
-    public function test_email_job_sends_both_messages_and_marks_delivery_complete(): void
+    public function test_email_job_relays_owner_notification_with_inquiry_details_pdf_and_manila_time(): void
     {
         Storage::fake('local');
         Mail::fake();
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+        $inquiry->forceFill([
+            'contact_number' => '+63 917 123 4567',
+            'company' => 'Acme Studio',
+            'project_title' => 'Client Portal',
+            'budget' => 'PHP 50,000',
+            'timeline' => 'Four weeks',
+            'requirements' => 'Accessible and responsive.',
+            'created_at' => Carbon::parse('2025-01-15 18:30:00', 'UTC'),
+        ])->save();
         Storage::disk('local')->put($inquiry->pdf_path, '%PDF-test');
 
         (new SendProjectInquiryEmails($inquiry->id))->handle();
 
-        Mail::assertSent(ProjectInquiryNotification::class, function (ProjectInquiryNotification $mail) use ($inquiry): bool {
-            $body = $mail->render();
+        Http::assertSent(function (Request $request) use ($inquiry): bool {
+            $payload = $request->data();
 
-            return $mail->hasTo(config('inquiries.notification_address'))
-                && $mail->envelope()->subject === 'Kyenodev Inquiry: New Project'
-                && str_contains($body, e($inquiry->full_name))
-                && str_contains($body, e($inquiry->reference))
-                && str_contains($body, 'Asia/Manila')
-                && $mail->attachments() === [];
+            return $request->method() === 'POST'
+                && $request->url() === config('inquiries.relay_url')
+                && $payload['secret'] === 'test-relay-secret'
+                && $payload['to'] === 'owner@example.test'
+                && $payload['subject'] === "KYENODEV Inquiry: {$inquiry->inquiry_type} — {$inquiry->reference}"
+                && $payload['inquiry']['reference'] === $inquiry->reference
+                && $payload['inquiry']['contact_number'] === '+63 917 123 4567'
+                && $payload['inquiry']['company'] === 'Acme Studio'
+                && $payload['inquiry']['project_title'] === 'Client Portal'
+                && $payload['inquiry']['service_details'] === 'Software & Development — Web Development'
+                && $payload['inquiry']['budget'] === 'PHP 50,000'
+                && $payload['inquiry']['timeline'] === 'Four weeks'
+                && $payload['inquiry']['requirements'] === 'Accessible and responsive.'
+                && $payload['inquiry']['submitted_at'] === 'January 16, 2025 at 2:30 AM'
+                && $payload['inquiry']['timezone'] === 'Asia/Manila'
+                && str_contains($payload['htmlBody'], e($inquiry->full_name))
+                && str_contains($payload['htmlBody'], 'Asia/Manila')
+                && str_contains($payload['textBody'], $inquiry->description)
+                && $payload['attachment']['filename'] === basename($inquiry->pdf_path)
+                && $payload['attachment']['mime_type'] === 'application/pdf'
+                && base64_decode($payload['attachment']['base64'], true) === '%PDF-test';
         });
-        Mail::assertSent(ProjectInquiryConfirmation::class, function (ProjectInquiryConfirmation $mail) use ($inquiry): bool {
-            $body = $mail->render();
+        Mail::assertSent(ProjectInquiryConfirmation::class, fn (ProjectInquiryConfirmation $mail): bool => $mail->hasTo($inquiry->email));
+        Mail::assertNotSent(ProjectInquiryNotification::class);
 
-            return $mail->hasTo($inquiry->email)
-                && $mail->envelope()->subject === "We've Received Your Project Inquiry – KYENO"
-                && str_contains($body, 'Thanks for reaching out, '.e($inquiry->full_name).'!')
-                && str_contains($body, e($inquiry->reference))
-                && str_contains($body, 'Select and copy the reference above if you need it.')
-                && str_contains($body, 'KYENO – Web Developer &amp; Digital Solutions');
-        });
-
+        $inquiry->refresh();
+        $this->assertNotNull($inquiry->owner_email_sent_at);
+        $this->assertNotNull($inquiry->visitor_email_sent_at);
         $this->assertDatabaseHas('project_inquiries', [
             'id' => $inquiry->id,
             'notification_status' => 'sent',
         ]);
+    }
+
+    public function test_missing_pdf_does_not_prevent_owner_notification_delivery(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+
+        (new SendProjectInquiryEmails($inquiry->id))->handle();
+
+        Http::assertSent(fn (Request $request): bool => $request->data()['attachment'] === null);
+        $inquiry->refresh();
+        $this->assertNotNull($inquiry->owner_email_sent_at);
+        $this->assertNotNull($inquiry->visitor_email_sent_at);
+    }
+
+    public function test_failed_relay_response_does_not_mark_owner_or_visitor_notification_sent(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => false], 200),
+        ]);
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+
+        try {
+            (new SendProjectInquiryEmails($inquiry->id))->handle();
+            $this->fail('The relay failure should be retried by the queue.');
+        } catch (\RuntimeException) {
+            // A failed relay leaves delivery timestamps unchanged for retry.
+        }
+
+        $inquiry->refresh();
+        $this->assertNull($inquiry->owner_email_sent_at);
+        $this->assertNull($inquiry->visitor_email_sent_at);
+        $this->assertSame('queued', $inquiry->notification_status);
+        Mail::assertNothingSent();
+    }
+
+    public function test_http_and_non_json_relay_failures_do_not_mark_delivery_successful(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        Http::fakeSequence()
+            ->push(['success' => true], 502)
+            ->push('<html>Temporary relay error</html>', 200, ['Content-Type' => 'text/html']);
+
+        foreach (range(1, 2) as $attempt) {
+            $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+
+            try {
+                (new SendProjectInquiryEmails($inquiry->id))->handle();
+                $this->fail('An unsuccessful relay response must be retried.');
+            } catch (\RuntimeException) {
+                $inquiry->refresh();
+                $this->assertNull($inquiry->owner_email_sent_at);
+                $this->assertNull($inquiry->visitor_email_sent_at);
+                $this->assertSame('queued', $inquiry->notification_status);
+            }
+        }
+
+        Http::assertSentCount(2);
+        Mail::assertNothingSent();
+    }
+
+    public function test_visitor_timestamp_is_not_written_if_separate_confirmation_delivery_fails(): void
+    {
+        Storage::fake('local');
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+        Mail::shouldReceive('to')->once()->with($inquiry->email)->andThrow(new \RuntimeException('Mail unavailable'));
+
+        try {
+            (new SendProjectInquiryEmails($inquiry->id))->handle();
+            $this->fail('The visitor confirmation failure should remain retryable.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Mail unavailable', $exception->getMessage());
+        }
+
+        $inquiry->refresh();
+        $this->assertNotNull($inquiry->owner_email_sent_at);
+        $this->assertNull($inquiry->visitor_email_sent_at);
+        $this->assertSame('sent', $inquiry->notification_status);
+        Http::assertSentCount(1);
+    }
+
+    public function test_apps_script_redirect_is_followed_with_get_without_resending_secret(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        Http::fakeSequence()
+            ->push('', 302, ['Location' => 'https://script.googleusercontent.com/macros/echo?token=test'])
+            ->push(['success' => true], 200);
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+
+        (new SendProjectInquiryEmails($inquiry->id))->handle();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->data()['secret'] === 'test-relay-secret');
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && $request->url() === 'https://script.googleusercontent.com/macros/echo?token=test'
+            && ! isset($request->data()['secret']));
+        $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
     }
 
     public function test_owner_notification_includes_optional_values_and_manila_time_in_html_and_text(): void
@@ -308,6 +474,9 @@ class ProjectInquiryTest extends TestCase
     {
         Storage::fake('local');
         Mail::fake();
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
         config(['queue.default' => 'database']);
 
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
@@ -327,11 +496,12 @@ class ProjectInquiryTest extends TestCase
             'id' => $inquiry->id,
             'notification_status' => 'sent',
         ]);
-        Mail::assertSent(ProjectInquiryNotification::class);
+        $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
         Mail::assertSent(ProjectInquiryConfirmation::class);
     }
 
-    public function test_terminal_email_failure_marks_the_inquiry_failed_and_logs_no_message_body(): void
+    public function test_terminal_relay_failure_marks_the_inquiry_failed_and_logs_no_message_body(): void
     {
         Log::shouldReceive('error')
             ->once()

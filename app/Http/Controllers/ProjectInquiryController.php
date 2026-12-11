@@ -23,7 +23,7 @@ class ProjectInquiryController extends Controller
         $data = $request->validated();
         $pdfPath = null;
 
-        if (! $this->smtpDeliveryConfigured()) {
+        if (! $this->relayDeliveryConfigured()) {
             return response()->json([
                 'message' => 'The inquiry form is temporarily unavailable. Please try again later.',
             ], 503);
@@ -99,8 +99,16 @@ class ProjectInquiryController extends Controller
         try {
             $this->queueNotifications($inquiry);
         } catch (Throwable $exception) {
-            $inquiry->forceFill(['notification_status' => 'failed'])->save();
+            if (! $inquiry->owner_email_sent_at) {
+                $inquiry->forceFill(['notification_status' => 'failed'])->save();
+            }
             $this->logFailure('Project inquiry notifications could not be queued.', $exception, $inquiry);
+
+            if ($inquiry->owner_email_sent_at) {
+                return response()->json([
+                    'message' => 'Your inquiry was received and the owner was notified, but the confirmation email could not be sent yet.',
+                ], 202);
+            }
 
             return response()->json([
                 'message' => 'Your inquiry was saved, but notifications could not be queued. Please try again.',
@@ -109,8 +117,8 @@ class ProjectInquiryController extends Controller
 
         return response()->json([
             'message' => config('queue.default') === 'sync'
-                ? 'Your inquiry was received. Email notifications have been sent.'
-                : 'Your inquiry was received. Email notifications are processing.',
+                ? 'Your inquiry was received and the owner has been notified.'
+                : 'Your inquiry was received. The owner notification is processing.',
         ], 202);
     }
 
@@ -131,11 +139,14 @@ class ProjectInquiryController extends Controller
 
     private function queueNotifications(ProjectInquiry $inquiry): void
     {
-        if (\in_array($inquiry->notification_status, ['queued', 'sent'], true)) {
+        if ($inquiry->notification_status === 'queued'
+            || ($inquiry->owner_email_sent_at && $inquiry->visitor_email_sent_at)) {
             return;
         }
 
-        $inquiry->forceFill(['notification_status' => 'queued'])->save();
+        if (! $inquiry->owner_email_sent_at) {
+            $inquiry->forceFill(['notification_status' => 'queued'])->save();
+        }
 
         SendProjectInquiryEmails::dispatch($inquiry->id);
     }
@@ -163,13 +174,16 @@ class ProjectInquiryController extends Controller
         return $disk;
     }
 
-    private function smtpDeliveryConfigured(): bool
+    private function relayDeliveryConfigured(): bool
     {
-        return config('mail.default') === 'smtp'
-            && filled(config('mail.mailers.smtp.host'))
-            && filled(config('mail.mailers.smtp.username'))
-            && filled(config('mail.mailers.smtp.password'))
-            && filled(config('mail.from.address'))
+        $url = config('inquiries.relay_url');
+        $parts = is_string($url) ? parse_url($url) : false;
+
+        return is_array($parts)
+            && filter_var($url, FILTER_VALIDATE_URL) !== false
+            && strtolower($parts['scheme'] ?? '') === 'https'
+            && filled($parts['host'] ?? null)
+            && filled(config('inquiries.relay_secret'))
             && filled(config('inquiries.notification_address'));
     }
 }
