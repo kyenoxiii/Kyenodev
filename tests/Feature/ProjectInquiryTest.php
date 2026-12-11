@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendProjectInquiryEmails;
-use App\Mail\ProjectInquiryConfirmation;
 use App\Mail\ProjectInquiryNotification;
 use App\Models\ProjectInquiry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,8 +30,11 @@ class ProjectInquiryTest extends TestCase
             'inquiries.notification_address' => 'owner@example.test',
             'inquiries.relay_url' => 'https://script.google.com/macros/s/test/exec',
             'inquiries.relay_secret' => 'test-relay-secret',
-            'mail.default' => 'smtp',
         ]);
+        $routeParts = parse_url(route('inquiries.store'));
+        $sameOrigin = ($routeParts['scheme'] ?? 'http').'://'.($routeParts['host'] ?? 'localhost')
+            .(isset($routeParts['port']) ? ':'.$routeParts['port'] : '');
+        $this->withHeader('Origin', $sameOrigin);
     }
 
     public function test_inquiry_form_posts_to_laravel_with_csrf_protection(): void
@@ -171,6 +173,19 @@ class ProjectInquiryTest extends TestCase
         $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
     }
 
+    public function test_cross_origin_inquiry_submission_is_rejected(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+
+        $this->withHeader('Origin', 'https://attacker.example')
+            ->postJson(route('inquiries.store'), $this->validPayload())
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('project_inquiries', 0);
+        $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
+    }
+
     public function test_repeated_submission_token_does_not_create_or_requeue_completed_notifications(): void
     {
         Storage::fake('local');
@@ -270,13 +285,11 @@ class ProjectInquiryTest extends TestCase
         $this->assertDatabaseCount('project_inquiries', 5);
     }
 
-    public function test_email_job_relays_owner_notification_with_inquiry_details_pdf_and_manila_time(): void
+    public function test_email_job_sends_owner_and_visitor_messages_through_the_same_relay(): void
     {
         Storage::fake('local');
         Mail::fake();
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
+        $this->fakeSuccessfulRelay();
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
         $inquiry->forceFill([
             'contact_number' => '+63 917 123 4567',
@@ -291,12 +304,14 @@ class ProjectInquiryTest extends TestCase
 
         (new SendProjectInquiryEmails($inquiry->id))->handle();
 
+        Http::assertSentCount(2);
         Http::assertSent(function (Request $request) use ($inquiry): bool {
             $payload = $request->data();
 
             return $request->method() === 'POST'
                 && $request->url() === config('inquiries.relay_url')
                 && $payload['secret'] === 'test-relay-secret'
+                && $payload['emailType'] === 'owner'
                 && $payload['to'] === 'owner@example.test'
                 && $payload['subject'] === "KYENODEV Inquiry: {$inquiry->inquiry_type} — {$inquiry->reference}"
                 && $payload['inquiry']['reference'] === $inquiry->reference
@@ -316,8 +331,20 @@ class ProjectInquiryTest extends TestCase
                 && $payload['attachment']['mime_type'] === 'application/pdf'
                 && base64_decode($payload['attachment']['base64'], true) === '%PDF-test';
         });
-        Mail::assertSent(ProjectInquiryConfirmation::class, fn (ProjectInquiryConfirmation $mail): bool => $mail->hasTo($inquiry->email));
-        Mail::assertNotSent(ProjectInquiryNotification::class);
+        Http::assertSent(function (Request $request) use ($inquiry): bool {
+            $payload = $request->data();
+
+            return $payload['emailType'] === 'visitor'
+                && $payload['to'] === $inquiry->email
+                && $payload['subject'] === 'Your KYENODEV Project Inquiry Has Been Received'
+                && str_contains($payload['htmlBody'], e($inquiry->full_name))
+                && str_contains($payload['htmlBody'], 'I have been notified of your inquiry')
+                && str_contains($payload['textBody'], $inquiry->reference)
+                && str_contains($payload['textBody'], 'Thank you for reaching out to KYENODEV!')
+                && ! array_key_exists('attachment', $payload)
+                && ! array_key_exists('inquiry', $payload);
+        });
+        Mail::assertNothingSent();
 
         $inquiry->refresh();
         $this->assertNotNull($inquiry->owner_email_sent_at);
@@ -328,52 +355,53 @@ class ProjectInquiryTest extends TestCase
         ]);
     }
 
-    public function test_missing_pdf_does_not_prevent_owner_notification_delivery(): void
+    public function test_missing_pdf_does_not_prevent_both_relay_emails(): void
     {
         Storage::fake('local');
-        Mail::fake();
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
+        $this->fakeSuccessfulRelay();
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
 
         (new SendProjectInquiryEmails($inquiry->id))->handle();
 
-        Http::assertSent(fn (Request $request): bool => $request->data()['attachment'] === null);
-        $inquiry->refresh();
-        $this->assertNotNull($inquiry->owner_email_sent_at);
-        $this->assertNotNull($inquiry->visitor_email_sent_at);
+        Http::assertSent(fn (Request $request): bool => $request->data()['emailType'] === 'owner'
+            && ($request->data()['attachment'] ?? null) === null);
+        Http::assertSent(fn (Request $request): bool => $request->data()['emailType'] === 'visitor'
+            && ! array_key_exists('attachment', $request->data()));
+        $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
     }
 
-    public function test_failed_relay_response_does_not_mark_owner_or_visitor_notification_sent(): void
+    public function test_owner_relay_failure_prevents_visitor_email_and_sets_no_timestamps(): void
     {
         Storage::fake('local');
-        Mail::fake();
         Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => false], 200),
+            'script.google.com/macros/s/test/exec' => fn (Request $request) => Http::response([
+                'success' => false,
+                'emailType' => $request->data()['emailType'],
+                'error' => 'Email send failed.',
+            ], 200),
         ]);
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
 
         try {
             (new SendProjectInquiryEmails($inquiry->id))->handle();
-            $this->fail('The relay failure should be retried by the queue.');
+            $this->fail('A failed owner delivery must prevent visitor delivery.');
         } catch (\RuntimeException) {
-            // A failed relay leaves delivery timestamps unchanged for retry.
+            // The inquiry remains eligible for an owner delivery retry.
         }
 
-        $inquiry->refresh();
-        $this->assertNull($inquiry->owner_email_sent_at);
-        $this->assertNull($inquiry->visitor_email_sent_at);
-        $this->assertSame('queued', $inquiry->notification_status);
-        Mail::assertNothingSent();
+        Http::assertSentCount(1);
+        $this->assertSame('owner', Http::recorded()[0][0]->data()['emailType']);
+        $this->assertNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNull($inquiry->fresh()->visitor_email_sent_at);
+        $this->assertSame('queued', $inquiry->fresh()->notification_status);
     }
 
-    public function test_http_and_non_json_relay_failures_do_not_mark_delivery_successful(): void
+    public function test_http_and_non_json_owner_relay_failures_do_not_mark_delivery_successful(): void
     {
         Storage::fake('local');
-        Mail::fake();
         Http::fakeSequence()
-            ->push(['success' => true], 502)
+            ->push(['success' => true, 'emailType' => 'owner'], 502)
             ->push('<html>Temporary relay error</html>', 200, ['Content-Type' => 'text/html']);
 
         foreach (range(1, 2) as $attempt) {
@@ -381,82 +409,87 @@ class ProjectInquiryTest extends TestCase
 
             try {
                 (new SendProjectInquiryEmails($inquiry->id))->handle();
-                $this->fail('An unsuccessful relay response must be retried.');
+                $this->fail('An unsuccessful owner relay response must be retried.');
             } catch (\RuntimeException) {
-                $inquiry->refresh();
-                $this->assertNull($inquiry->owner_email_sent_at);
-                $this->assertNull($inquiry->visitor_email_sent_at);
-                $this->assertSame('queued', $inquiry->notification_status);
+                $this->assertNull($inquiry->fresh()->owner_email_sent_at);
+                $this->assertNull($inquiry->fresh()->visitor_email_sent_at);
+                $this->assertSame('queued', $inquiry->fresh()->notification_status);
             }
         }
 
         Http::assertSentCount(2);
-        Mail::assertNothingSent();
     }
 
-    public function test_visitor_timestamp_is_not_written_if_separate_confirmation_delivery_fails(): void
+    public function test_visitor_relay_failure_preserves_owner_delivery_for_a_visitor_only_retry(): void
     {
         Storage::fake('local');
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
+        Http::fakeSequence()
+            ->push(['success' => true, 'emailType' => 'owner'], 200)
+            ->push(['success' => false, 'emailType' => 'visitor', 'error' => 'Email send failed.'], 200)
+            ->push(['success' => true, 'emailType' => 'visitor'], 200);
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
-        Mail::shouldReceive('to')->once()->with($inquiry->email)->andThrow(new \RuntimeException('Mail unavailable'));
 
         try {
             (new SendProjectInquiryEmails($inquiry->id))->handle();
-            $this->fail('The visitor confirmation failure should remain retryable.');
-        } catch (\RuntimeException $exception) {
-            $this->assertSame('Mail unavailable', $exception->getMessage());
+            $this->fail('The visitor failure should remain retryable.');
+        } catch (\RuntimeException) {
+            $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+            $this->assertNull($inquiry->fresh()->visitor_email_sent_at);
+            $this->assertSame('partial', $inquiry->fresh()->notification_status);
         }
 
-        $inquiry->refresh();
-        $this->assertNotNull($inquiry->owner_email_sent_at);
-        $this->assertNull($inquiry->visitor_email_sent_at);
-        $this->assertSame('partial', $inquiry->notification_status);
-        Http::assertSentCount(1);
-    }
-
-    public function test_retry_after_partial_delivery_sends_only_the_missing_visitor_confirmation(): void
-    {
-        Storage::fake('local');
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
-        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
-        $pendingMail = \Mockery::mock(\Illuminate\Mail\PendingMail::class);
-        $sendAttempt = 0;
-        $pendingMail->shouldReceive('send')->twice()->andReturnUsing(function () use (&$sendAttempt): void {
-            if (++$sendAttempt === 1) {
-                throw new \RuntimeException('Mail unavailable');
-            }
-        });
-        Mail::shouldReceive('to')->twice()->with($inquiry->email)->andReturn($pendingMail);
-
-        try {
-            (new SendProjectInquiryEmails($inquiry->id))->handle();
-            $this->fail('The first visitor confirmation attempt should fail.');
-        } catch (\RuntimeException $exception) {
-            $this->assertSame('Mail unavailable', $exception->getMessage());
-        }
-
-        $this->assertSame('partial', $inquiry->fresh()->notification_status);
         (new SendProjectInquiryEmails($inquiry->id))->handle();
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(3);
+        $types = Http::recorded()->map(fn (array $pair): string => $pair[0]->data()['emailType'])->all();
+        $this->assertSame(['owner', 'visitor', 'visitor'], $types);
         $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
         $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
         $this->assertSame('sent', $inquiry->fresh()->notification_status);
     }
 
-    public function test_submission_response_and_status_are_partial_when_visitor_mail_fails_after_owner_success(): void
+    public function test_successful_notification_retry_does_not_repeat_either_email(): void
     {
         Storage::fake('local');
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
-        $email = $this->validPayload()['email'];
-        Mail::shouldReceive('to')->once()->with($email)->andThrow(new \RuntimeException('Mail unavailable'));
+        $this->fakeSuccessfulRelay();
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+
+        (new SendProjectInquiryEmails($inquiry->id))->handle();
+        (new SendProjectInquiryEmails($inquiry->id))->handle();
+
+        Http::assertSentCount(2);
+        $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
+    }
+
+    public function test_invalid_stored_visitor_email_fails_only_after_owner_delivery(): void
+    {
+        Storage::fake('local');
+        $this->fakeSuccessfulRelay();
+        $attributes = $this->inquiryAttributes();
+        $attributes['email'] = 'invalid-address';
+        $inquiry = ProjectInquiry::query()->create($attributes);
+
+        try {
+            (new SendProjectInquiryEmails($inquiry->id))->handle();
+            $this->fail('An invalid visitor address must not be sent to the relay.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('An inquiry notification recipient is invalid.', $exception->getMessage());
+        }
+
+        Http::assertSentCount(1);
+        $this->assertSame('owner', Http::recorded()[0][0]->data()['emailType']);
+        $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNull($inquiry->fresh()->visitor_email_sent_at);
+        $this->assertSame('partial', $inquiry->fresh()->notification_status);
+    }
+
+    public function test_submission_response_and_status_are_partial_when_visitor_relay_fails_after_owner_success(): void
+    {
+        Storage::fake('local');
+        Http::fakeSequence()
+            ->push(['success' => true, 'emailType' => 'owner'], 200)
+            ->push(['success' => false, 'emailType' => 'visitor', 'error' => 'Email send failed.'], 200);
 
         $response = $this->postJson(route('inquiries.store'), $this->validPayload());
         $response->assertAccepted()
@@ -466,55 +499,36 @@ class ProjectInquiryTest extends TestCase
         $this->assertNotNull($inquiry->owner_email_sent_at);
         $this->assertNull($inquiry->visitor_email_sent_at);
         $this->assertSame('partial', $inquiry->notification_status);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
     }
 
-    public function test_log_mailer_does_not_mark_visitor_confirmation_as_delivered(): void
+    public function test_apps_script_redirects_are_followed_for_each_message_without_resending_secret(): void
     {
         Storage::fake('local');
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
-        config(['mail.default' => 'log']);
-        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
-
-        try {
-            (new SendProjectInquiryEmails($inquiry->id))->handle();
-            $this->fail('A log mailer must not be treated as successful email delivery.');
-        } catch (\RuntimeException $exception) {
-            $this->assertSame('The configured visitor mailer does not deliver email.', $exception->getMessage());
-        }
-
-        $inquiry->refresh();
-        $this->assertNotNull($inquiry->owner_email_sent_at);
-        $this->assertNull($inquiry->visitor_email_sent_at);
-        $this->assertSame('partial', $inquiry->notification_status);
-    }
-
-    public function test_resend_mailer_transport_is_available_for_https_delivery(): void
-    {
-        config(['services.resend.key' => 'test-resend-api-key']);
-
-        $this->assertSame('resend', (string) Mail::mailer('resend')->getSymfonyTransport());
-    }
-
-    public function test_apps_script_redirect_is_followed_with_get_without_resending_secret(): void
-    {
-        Storage::fake('local');
-        Mail::fake();
         Http::fakeSequence()
-            ->push('', 302, ['Location' => 'https://script.googleusercontent.com/macros/echo?token=test'])
-            ->push(['success' => true], 200);
+            ->push('', 302, ['Location' => 'https://script.googleusercontent.com/macros/echo?token=owner'])
+            ->push(['success' => true, 'emailType' => 'owner'], 200)
+            ->push('', 302, ['Location' => 'https://script.googleusercontent.com/macros/echo?token=visitor'])
+            ->push(['success' => true, 'emailType' => 'visitor'], 200);
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
 
         (new SendProjectInquiryEmails($inquiry->id))->handle();
 
+        Http::assertSentCount(4);
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->data()['emailType'] === 'owner'
+            && $request->data()['secret'] === 'test-relay-secret');
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->data()['emailType'] === 'visitor'
             && $request->data()['secret'] === 'test-relay-secret');
         Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
-            && $request->url() === 'https://script.googleusercontent.com/macros/echo?token=test'
+            && str_contains($request->url(), 'token=owner')
+            && ! isset($request->data()['secret']));
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && str_contains($request->url(), 'token=visitor')
             && ! isset($request->data()['secret']));
         $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
     }
 
     public function test_owner_notification_includes_optional_values_and_manila_time_in_html_and_text(): void
@@ -576,10 +590,7 @@ class ProjectInquiryTest extends TestCase
     public function test_database_queue_worker_processes_project_inquiry_notifications(): void
     {
         Storage::fake('local');
-        Mail::fake();
-        Http::fake([
-            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
-        ]);
+        $this->fakeSuccessfulRelay();
         config(['queue.default' => 'database']);
 
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
@@ -601,7 +612,7 @@ class ProjectInquiryTest extends TestCase
         ]);
         $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
         $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
-        Mail::assertSent(ProjectInquiryConfirmation::class);
+        Http::assertSentCount(2);
     }
 
     public function test_terminal_relay_failure_marks_the_inquiry_failed_and_logs_no_message_body(): void
@@ -639,6 +650,16 @@ class ProjectInquiryTest extends TestCase
             'notification_status' => 'partial',
             'owner_email_sent_at' => $inquiry->owner_email_sent_at,
             'visitor_email_sent_at' => null,
+        ]);
+    }
+
+    private function fakeSuccessfulRelay(): void
+    {
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => fn (Request $request) => Http::response([
+                'success' => true,
+                'emailType' => $request->data()['emailType'],
+            ], 200),
         ]);
     }
 

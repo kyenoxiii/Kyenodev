@@ -18,7 +18,7 @@ class ProjectInquiryConfirmation extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "We've Received Your Project Inquiry – KYENO",
+            subject: 'Your KYENODEV Project Inquiry Has Been Received',
         );
     }
 
@@ -26,6 +26,7 @@ class ProjectInquiryConfirmation extends Mailable
     {
         return new Content(
             view: 'emails.project-inquiry-confirmation',
+            text: 'emails.project-inquiry-confirmation-text',
         );
     }
 

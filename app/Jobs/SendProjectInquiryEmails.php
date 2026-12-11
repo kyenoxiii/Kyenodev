@@ -2,13 +2,12 @@
 
 namespace App\Jobs;
 
-use App\Mail\ProjectInquiryConfirmation;
 use App\Models\ProjectInquiry;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
@@ -29,6 +28,7 @@ class SendProjectInquiryEmails implements ShouldQueue
 
         if (! $inquiry->owner_email_sent_at) {
             $this->sendOwnerNotification($inquiry);
+
             $inquiry->forceFill([
                 'owner_email_sent_at' => now(),
                 'notification_status' => 'partial',
@@ -36,8 +36,8 @@ class SendProjectInquiryEmails implements ShouldQueue
         }
 
         if (! $inquiry->visitor_email_sent_at) {
-            $this->assertVisitorMailerCanDeliver();
-            Mail::to($inquiry->email)->send(new ProjectInquiryConfirmation($inquiry));
+            $this->sendVisitorConfirmation($inquiry);
+
             $inquiry->forceFill([
                 'visitor_email_sent_at' => now(),
                 'notification_status' => 'sent',
@@ -63,23 +63,6 @@ class SendProjectInquiryEmails implements ShouldQueue
 
     private function sendOwnerNotification(ProjectInquiry $inquiry): void
     {
-        $url = config('inquiries.relay_url');
-        $parts = is_string($url) ? parse_url($url) : false;
-        $secret = config('inquiries.relay_secret');
-        $recipient = config('inquiries.notification_address');
-
-        if (! is_array($parts)
-            || filter_var($url, FILTER_VALIDATE_URL) === false
-            || strtolower($parts['scheme'] ?? '') !== 'https'
-            || strtolower($parts['host'] ?? '') !== 'script.google.com'
-            || isset($parts['user'])
-            || isset($parts['pass'])
-            || (isset($parts['port']) && $parts['port'] !== 443)
-            || ! filled($secret)
-            || ! filled($recipient)) {
-            throw new RuntimeException('The inquiry relay is not configured for secure delivery.');
-        }
-
         $submittedDate = $inquiry->created_at->copy()->timezone('Asia/Manila');
         $submittedAt = $submittedDate->format('F j, Y').' at '.$submittedDate->format('g:i A');
         $service = implode(' — ', array_filter([
@@ -87,13 +70,14 @@ class SendProjectInquiryEmails implements ShouldQueue
             $inquiry->specific_service ?: $inquiry->custom_service,
         ]));
 
-        $payload = [
-            'secret' => $secret,
-            'to' => $recipient,
-            'subject' => "KYENODEV Inquiry: {$inquiry->inquiry_type} — {$inquiry->reference}",
-            'htmlBody' => view('emails.project-inquiry-notification', ['inquiry' => $inquiry])->render(),
-            'textBody' => view('emails.project-inquiry-notification-text', ['inquiry' => $inquiry])->render(),
-            'inquiry' => [
+        $this->sendRelayEmail(
+            emailType: 'owner',
+            recipient: (string) config('inquiries.notification_address'),
+            subject: "KYENODEV Inquiry: {$inquiry->inquiry_type} — {$inquiry->reference}",
+            htmlBody: view('emails.project-inquiry-notification', ['inquiry' => $inquiry])->render(),
+            textBody: view('emails.project-inquiry-notification-text', ['inquiry' => $inquiry])->render(),
+            attachment: $this->pdfAttachment($inquiry),
+            inquiryDetails: [
                 'reference' => $inquiry->reference,
                 'full_name' => $inquiry->full_name,
                 'email' => $inquiry->email,
@@ -112,8 +96,71 @@ class SendProjectInquiryEmails implements ShouldQueue
                 'submitted_at' => $submittedAt,
                 'timezone' => 'Asia/Manila',
             ],
-            'attachment' => $this->pdfAttachment($inquiry),
+        );
+    }
+
+    private function sendVisitorConfirmation(ProjectInquiry $inquiry): void
+    {
+        $this->sendRelayEmail(
+            emailType: 'visitor',
+            recipient: $inquiry->email,
+            subject: 'Your KYENODEV Project Inquiry Has Been Received',
+            htmlBody: view('emails.project-inquiry-confirmation', ['inquiry' => $inquiry])->render(),
+            textBody: view('emails.project-inquiry-confirmation-text', ['inquiry' => $inquiry])->render(),
+        );
+    }
+
+    /**
+     * Send one message through the authenticated Apps Script relay and accept
+     * delivery only when its JSON response confirms this exact message type.
+     *
+     * @param  array<string, mixed>|null  $attachment
+     * @param  array<string, mixed>|null  $inquiryDetails
+     */
+    private function sendRelayEmail(
+        string $emailType,
+        string $recipient,
+        string $subject,
+        string $htmlBody,
+        string $textBody,
+        ?array $attachment = null,
+        ?array $inquiryDetails = null,
+    ): void {
+        $url = config('inquiries.relay_url');
+        $parts = is_string($url) ? parse_url($url) : false;
+        $secret = config('inquiries.relay_secret');
+
+        if (! is_array($parts)
+            || filter_var($url, FILTER_VALIDATE_URL) === false
+            || strtolower($parts['scheme'] ?? '') !== 'https'
+            || strtolower($parts['host'] ?? '') !== 'script.google.com'
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || (isset($parts['port']) && $parts['port'] !== 443)
+            || ! filled($secret)) {
+            throw new RuntimeException('The inquiry relay is not configured for secure delivery.');
+        }
+
+        if (! filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('An inquiry notification recipient is invalid.');
+        }
+
+        $payload = [
+            'secret' => $secret,
+            'emailType' => $emailType,
+            'to' => $recipient,
+            'subject' => $subject,
+            'htmlBody' => $htmlBody,
+            'textBody' => $textBody,
         ];
+
+        if ($attachment !== null) {
+            $payload['attachment'] = $attachment;
+        }
+
+        if ($inquiryDetails !== null) {
+            $payload['inquiry'] = $inquiryDetails;
+        }
 
         $response = Http::acceptJson()
             ->asJson()
@@ -150,46 +197,12 @@ class SendProjectInquiryEmails implements ShouldQueue
         }
 
         $result = $response->json();
-        if (! $response->successful() || ! is_array($result) || ($result['success'] ?? null) !== true) {
-            throw new RuntimeException('The inquiry relay did not confirm successful delivery.');
+        if (! $response->successful()
+            || ! is_array($result)
+            || ($result['success'] ?? null) !== true
+            || ($result['emailType'] ?? null) !== $emailType) {
+            throw new RuntimeException('The inquiry relay did not confirm successful email delivery.');
         }
-    }
-
-    private function assertVisitorMailerCanDeliver(): void
-    {
-        $mailer = config('mail.default');
-
-        if (! is_string($mailer) || $mailer === '' || ! $this->mailerCanDeliver($mailer)) {
-            throw new RuntimeException('The configured visitor mailer does not deliver email.');
-        }
-    }
-
-    private function mailerCanDeliver(string $mailer, array $visited = []): bool
-    {
-        if (isset($visited[$mailer])) {
-            return false;
-        }
-
-        $visited[$mailer] = true;
-        $definition = config("mail.mailers.{$mailer}");
-        if (! is_array($definition)) {
-            return false;
-        }
-
-        $transport = $definition['transport'] ?? null;
-        if (in_array($transport, ['log', 'array', 'null'], true)) {
-            return false;
-        }
-
-        if (in_array($transport, ['failover', 'roundrobin'], true)) {
-            $mailers = $definition['mailers'] ?? [];
-
-            return is_array($mailers)
-                && $mailers !== []
-                && collect($mailers)->every(fn (string $candidate): bool => $this->mailerCanDeliver($candidate, $visited));
-        }
-
-        return is_string($transport) && $transport !== '';
     }
 
     private function pdfAttachment(ProjectInquiry $inquiry): ?array
