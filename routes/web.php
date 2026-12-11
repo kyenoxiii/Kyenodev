@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProjectInquiryController;
+use App\Http\Middleware\EnsureSameOriginInquiry;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -16,7 +17,7 @@ Route::get('/intro-video', function () {
 })->name('intro-video');
 
 Route::post('/inquiries', [ProjectInquiryController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware([EnsureSameOriginInquiry::class, 'throttle:5,1'])
     ->name('inquiries.store');
 
 Route::get('/inquiries/{inquiry}/pdf', [ProjectInquiryController::class, 'download'])
