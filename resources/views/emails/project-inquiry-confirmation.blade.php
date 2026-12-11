@@ -22,6 +22,7 @@
                             </table>
 
                             <p style="margin:0 0 28px;font-size:16px;line-height:1.6;">I appreciate your interest and will get back to you as soon as possible.</p>
+                            <p style="margin:0 0 28px;font-size:15px;line-height:1.6;">If you have any follow-up questions or additional information, feel free to reply to this email.</p>
                             <p style="margin:0;font-size:15px;line-height:1.6;">Best regards,<br><strong>KYENODEV</strong></p>
                         </td>
                     </tr>

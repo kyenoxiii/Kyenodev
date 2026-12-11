@@ -8,5 +8,7 @@ Reference Number: {{ $inquiry->reference }}
 
 I appreciate your interest and will get back to you as soon as possible.
 
+If you have any follow-up questions or additional information, feel free to reply to this email.
+
 Best regards,
 KYENODEV

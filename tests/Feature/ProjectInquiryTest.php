@@ -336,7 +336,7 @@ class ProjectInquiryTest extends TestCase
 
             return $payload['emailType'] === 'visitor'
                 && $payload['to'] === $inquiry->email
-                && $payload['subject'] === 'Your KYENODEV Project Inquiry Has Been Received'
+                && $payload['subject'] === "We've Received Your Project Inquiry – KYENODEV"
                 && str_contains($payload['htmlBody'], e($inquiry->full_name))
                 && str_contains($payload['htmlBody'], 'I have been notified of your inquiry')
                 && str_contains($payload['textBody'], $inquiry->reference)

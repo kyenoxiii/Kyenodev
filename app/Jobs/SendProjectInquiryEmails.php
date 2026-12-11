@@ -104,7 +104,7 @@ class SendProjectInquiryEmails implements ShouldQueue
         $this->sendRelayEmail(
             emailType: 'visitor',
             recipient: $inquiry->email,
-            subject: 'Your KYENODEV Project Inquiry Has Been Received',
+            subject: "We've Received Your Project Inquiry – KYENODEV",
             htmlBody: view('emails.project-inquiry-confirmation', ['inquiry' => $inquiry])->render(),
             textBody: view('emails.project-inquiry-confirmation-text', ['inquiry' => $inquiry])->render(),
         );
