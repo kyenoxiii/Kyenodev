@@ -99,9 +99,10 @@ class ProjectInquiryController extends Controller
         try {
             $this->queueNotifications($inquiry);
         } catch (Throwable $exception) {
-            if (! $inquiry->owner_email_sent_at) {
-                $inquiry->forceFill(['notification_status' => 'failed'])->save();
-            }
+            $inquiry->refresh();
+            $inquiry->forceFill([
+                'notification_status' => $inquiry->owner_email_sent_at ? 'partial' : 'failed',
+            ])->save();
             $this->logFailure('Project inquiry notifications could not be queued.', $exception, $inquiry);
 
             if ($inquiry->owner_email_sent_at) {
@@ -116,9 +117,7 @@ class ProjectInquiryController extends Controller
         }
 
         return response()->json([
-            'message' => config('queue.default') === 'sync'
-                ? 'Your inquiry was received and the owner has been notified.'
-                : 'Your inquiry was received. The owner notification is processing.',
+            'message' => 'Your inquiry was received and notification emails were sent.',
         ], 202);
     }
 
@@ -139,16 +138,15 @@ class ProjectInquiryController extends Controller
 
     private function queueNotifications(ProjectInquiry $inquiry): void
     {
-        if ($inquiry->notification_status === 'queued'
-            || ($inquiry->owner_email_sent_at && $inquiry->visitor_email_sent_at)) {
+        if ($inquiry->owner_email_sent_at && $inquiry->visitor_email_sent_at) {
             return;
         }
 
-        if (! $inquiry->owner_email_sent_at) {
-            $inquiry->forceFill(['notification_status' => 'queued'])->save();
-        }
+        $inquiry->forceFill([
+            'notification_status' => $inquiry->owner_email_sent_at ? 'partial' : 'queued',
+        ])->save();
 
-        SendProjectInquiryEmails::dispatch($inquiry->id);
+        SendProjectInquiryEmails::dispatch($inquiry->id)->onConnection('sync');
     }
 
     private function deletePdf(?string $path): void
@@ -182,7 +180,10 @@ class ProjectInquiryController extends Controller
         return is_array($parts)
             && filter_var($url, FILTER_VALIDATE_URL) !== false
             && strtolower($parts['scheme'] ?? '') === 'https'
-            && filled($parts['host'] ?? null)
+            && strtolower($parts['host'] ?? '') === 'script.google.com'
+            && ! isset($parts['user'])
+            && ! isset($parts['pass'])
+            && (! isset($parts['port']) || $parts['port'] === 443)
             && filled(config('inquiries.relay_secret'))
             && filled(config('inquiries.notification_address'));
     }

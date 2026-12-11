@@ -31,6 +31,7 @@ class ProjectInquiryTest extends TestCase
             'inquiries.notification_address' => 'owner@example.test',
             'inquiries.relay_url' => 'https://script.google.com/macros/s/test/exec',
             'inquiries.relay_secret' => 'test-relay-secret',
+            'mail.default' => 'smtp',
         ]);
     }
 
@@ -48,10 +49,11 @@ class ProjectInquiryTest extends TestCase
             ->assertDontSee('data-inquiry-download');
     }
 
-    public function test_valid_submission_is_saved_rendered_and_queued(): void
+    public function test_valid_submission_is_saved_rendered_and_forced_to_workerless_sync_queue(): void
     {
         Storage::fake('local');
         Queue::fake();
+        config(['queue.default' => 'database']);
 
         $payload = $this->validPayload();
         $payload['contact_number'] = '+63 917 123 4567';
@@ -77,6 +79,7 @@ class ProjectInquiryTest extends TestCase
         Storage::disk('local')->assertExists($inquiry->pdf_path);
         $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($inquiry->pdf_path));
         $this->assertCount(1, Queue::pushed(SendProjectInquiryEmails::class));
+        $this->assertSame('sync', Queue::pushed(SendProjectInquiryEmails::class)[0]->connection);
     }
 
     public function test_invalid_submission_is_rejected_without_processing(): void
@@ -140,6 +143,19 @@ class ProjectInquiryTest extends TestCase
         $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
     }
 
+    public function test_submission_is_not_accepted_when_relay_host_is_not_google_apps_script(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        config(['inquiries.relay_url' => 'https://example.com/relay']);
+
+        $this->postJson(route('inquiries.store'), $this->validPayload())
+            ->assertServiceUnavailable();
+
+        $this->assertDatabaseCount('project_inquiries', 0);
+        $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
+    }
+
     public function test_honeypot_submission_is_rejected(): void
     {
         Storage::fake('local');
@@ -155,13 +171,19 @@ class ProjectInquiryTest extends TestCase
         $this->assertCount(0, Queue::pushed(SendProjectInquiryEmails::class));
     }
 
-    public function test_repeated_submission_token_does_not_create_or_queue_duplicates(): void
+    public function test_repeated_submission_token_does_not_create_or_requeue_completed_notifications(): void
     {
         Storage::fake('local');
         Queue::fake();
         $payload = $this->validPayload();
 
         $this->postJson(route('inquiries.store'), $payload)->assertAccepted();
+        $inquiry = ProjectInquiry::query()->sole();
+        $inquiry->forceFill([
+            'owner_email_sent_at' => now(),
+            'visitor_email_sent_at' => now(),
+            'notification_status' => 'sent',
+        ])->save();
         $this->postJson(route('inquiries.store'), $payload)->assertAccepted();
 
         $this->assertDatabaseCount('project_inquiries', 1);
@@ -175,7 +197,7 @@ class ProjectInquiryTest extends TestCase
         $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
         $inquiry->forceFill([
             'owner_email_sent_at' => now(),
-            'notification_status' => 'sent',
+            'notification_status' => 'partial',
         ])->save();
         $payload = $this->validPayload();
         $payload['submission_token'] = $inquiry->submission_token;
@@ -186,7 +208,7 @@ class ProjectInquiryTest extends TestCase
         $this->assertCount(1, Queue::pushed(SendProjectInquiryEmails::class));
         $this->assertDatabaseHas('project_inquiries', [
             'id' => $inquiry->id,
-            'notification_status' => 'sent',
+            'notification_status' => 'partial',
             'visitor_email_sent_at' => null,
         ]);
     }
@@ -391,8 +413,89 @@ class ProjectInquiryTest extends TestCase
         $inquiry->refresh();
         $this->assertNotNull($inquiry->owner_email_sent_at);
         $this->assertNull($inquiry->visitor_email_sent_at);
-        $this->assertSame('sent', $inquiry->notification_status);
+        $this->assertSame('partial', $inquiry->notification_status);
         Http::assertSentCount(1);
+    }
+
+    public function test_retry_after_partial_delivery_sends_only_the_missing_visitor_confirmation(): void
+    {
+        Storage::fake('local');
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+        $pendingMail = \Mockery::mock(\Illuminate\Mail\PendingMail::class);
+        $sendAttempt = 0;
+        $pendingMail->shouldReceive('send')->twice()->andReturnUsing(function () use (&$sendAttempt): void {
+            if (++$sendAttempt === 1) {
+                throw new \RuntimeException('Mail unavailable');
+            }
+        });
+        Mail::shouldReceive('to')->twice()->with($inquiry->email)->andReturn($pendingMail);
+
+        try {
+            (new SendProjectInquiryEmails($inquiry->id))->handle();
+            $this->fail('The first visitor confirmation attempt should fail.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Mail unavailable', $exception->getMessage());
+        }
+
+        $this->assertSame('partial', $inquiry->fresh()->notification_status);
+        (new SendProjectInquiryEmails($inquiry->id))->handle();
+
+        Http::assertSentCount(1);
+        $this->assertNotNull($inquiry->fresh()->owner_email_sent_at);
+        $this->assertNotNull($inquiry->fresh()->visitor_email_sent_at);
+        $this->assertSame('sent', $inquiry->fresh()->notification_status);
+    }
+
+    public function test_submission_response_and_status_are_partial_when_visitor_mail_fails_after_owner_success(): void
+    {
+        Storage::fake('local');
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
+        $email = $this->validPayload()['email'];
+        Mail::shouldReceive('to')->once()->with($email)->andThrow(new \RuntimeException('Mail unavailable'));
+
+        $response = $this->postJson(route('inquiries.store'), $this->validPayload());
+        $response->assertAccepted()
+            ->assertJson(['message' => 'Your inquiry was received and the owner was notified, but the confirmation email could not be sent yet.']);
+
+        $inquiry = ProjectInquiry::query()->sole();
+        $this->assertNotNull($inquiry->owner_email_sent_at);
+        $this->assertNull($inquiry->visitor_email_sent_at);
+        $this->assertSame('partial', $inquiry->notification_status);
+        Http::assertSentCount(1);
+    }
+
+    public function test_log_mailer_does_not_mark_visitor_confirmation_as_delivered(): void
+    {
+        Storage::fake('local');
+        Http::fake([
+            'script.google.com/macros/s/test/exec' => Http::response(['success' => true], 200),
+        ]);
+        config(['mail.default' => 'log']);
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+
+        try {
+            (new SendProjectInquiryEmails($inquiry->id))->handle();
+            $this->fail('A log mailer must not be treated as successful email delivery.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('The configured visitor mailer does not deliver email.', $exception->getMessage());
+        }
+
+        $inquiry->refresh();
+        $this->assertNotNull($inquiry->owner_email_sent_at);
+        $this->assertNull($inquiry->visitor_email_sent_at);
+        $this->assertSame('partial', $inquiry->notification_status);
+    }
+
+    public function test_resend_mailer_transport_is_available_for_https_delivery(): void
+    {
+        config(['services.resend.key' => 'test-resend-api-key']);
+
+        $this->assertSame('resend', (string) Mail::mailer('resend')->getSymfonyTransport());
     }
 
     public function test_apps_script_redirect_is_followed_with_get_without_resending_secret(): void
@@ -520,6 +623,22 @@ class ProjectInquiryTest extends TestCase
         $this->assertDatabaseHas('project_inquiries', [
             'id' => $inquiry->id,
             'notification_status' => 'failed',
+        ]);
+    }
+
+    public function test_terminal_visitor_failure_preserves_owner_delivery_as_partial(): void
+    {
+        $inquiry = ProjectInquiry::query()->create($this->inquiryAttributes());
+        $inquiry->forceFill(['owner_email_sent_at' => now()])->save();
+
+        (new SendProjectInquiryEmails($inquiry->id))
+            ->failed(new \RuntimeException('Visitor mail unavailable.'));
+
+        $this->assertDatabaseHas('project_inquiries', [
+            'id' => $inquiry->id,
+            'notification_status' => 'partial',
+            'owner_email_sent_at' => $inquiry->owner_email_sent_at,
+            'visitor_email_sent_at' => null,
         ]);
     }
 

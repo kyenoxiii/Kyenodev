@@ -31,13 +31,17 @@ class SendProjectInquiryEmails implements ShouldQueue
             $this->sendOwnerNotification($inquiry);
             $inquiry->forceFill([
                 'owner_email_sent_at' => now(),
-                'notification_status' => 'sent',
+                'notification_status' => 'partial',
             ])->save();
         }
 
         if (! $inquiry->visitor_email_sent_at) {
+            $this->assertVisitorMailerCanDeliver();
             Mail::to($inquiry->email)->send(new ProjectInquiryConfirmation($inquiry));
-            $inquiry->forceFill(['visitor_email_sent_at' => now()])->save();
+            $inquiry->forceFill([
+                'visitor_email_sent_at' => now(),
+                'notification_status' => 'sent',
+            ])->save();
         }
     }
 
@@ -45,8 +49,10 @@ class SendProjectInquiryEmails implements ShouldQueue
     {
         $inquiry = ProjectInquiry::query()->find($this->inquiryId);
 
-        if ($inquiry && ! $inquiry->owner_email_sent_at) {
-            $inquiry->forceFill(['notification_status' => 'failed'])->save();
+        if ($inquiry) {
+            $inquiry->forceFill([
+                'notification_status' => $inquiry->owner_email_sent_at ? 'partial' : 'failed',
+            ])->save();
         }
 
         Log::error('Project inquiry email delivery failed.', [
@@ -65,7 +71,10 @@ class SendProjectInquiryEmails implements ShouldQueue
         if (! is_array($parts)
             || filter_var($url, FILTER_VALIDATE_URL) === false
             || strtolower($parts['scheme'] ?? '') !== 'https'
-            || ! filled($parts['host'] ?? null)
+            || strtolower($parts['host'] ?? '') !== 'script.google.com'
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || (isset($parts['port']) && $parts['port'] !== 443)
             || ! filled($secret)
             || ! filled($recipient)) {
             throw new RuntimeException('The inquiry relay is not configured for secure delivery.');
@@ -126,6 +135,9 @@ class SendProjectInquiryEmails implements ShouldQueue
             if (! is_array($redirectParts)
                 || strtolower($redirectParts['scheme'] ?? '') !== 'https'
                 || $redirectHost !== 'script.googleusercontent.com'
+                || isset($redirectParts['user'])
+                || isset($redirectParts['pass'])
+                || (isset($redirectParts['port']) && $redirectParts['port'] !== 443)
                 || isset($visited[$redirectKey])) {
                 throw new RuntimeException('The inquiry relay returned an invalid redirect.');
             }
@@ -141,6 +153,43 @@ class SendProjectInquiryEmails implements ShouldQueue
         if (! $response->successful() || ! is_array($result) || ($result['success'] ?? null) !== true) {
             throw new RuntimeException('The inquiry relay did not confirm successful delivery.');
         }
+    }
+
+    private function assertVisitorMailerCanDeliver(): void
+    {
+        $mailer = config('mail.default');
+
+        if (! is_string($mailer) || $mailer === '' || ! $this->mailerCanDeliver($mailer)) {
+            throw new RuntimeException('The configured visitor mailer does not deliver email.');
+        }
+    }
+
+    private function mailerCanDeliver(string $mailer, array $visited = []): bool
+    {
+        if (isset($visited[$mailer])) {
+            return false;
+        }
+
+        $visited[$mailer] = true;
+        $definition = config("mail.mailers.{$mailer}");
+        if (! is_array($definition)) {
+            return false;
+        }
+
+        $transport = $definition['transport'] ?? null;
+        if (in_array($transport, ['log', 'array', 'null'], true)) {
+            return false;
+        }
+
+        if (in_array($transport, ['failover', 'roundrobin'], true)) {
+            $mailers = $definition['mailers'] ?? [];
+
+            return is_array($mailers)
+                && $mailers !== []
+                && collect($mailers)->every(fn (string $candidate): bool => $this->mailerCanDeliver($candidate, $visited));
+        }
+
+        return is_string($transport) && $transport !== '';
     }
 
     private function pdfAttachment(ProjectInquiry $inquiry): ?array
