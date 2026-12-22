@@ -4,7 +4,10 @@ import './components/typing-test.js';
 import './components/project-idea-deck.js';
 import './components/project-overview.js';
 
-const inquiryApiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const inquiryApiBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const inquiryApiEndpoint = inquiryApiBase
+    ? `${inquiryApiBase}${inquiryApiBase.endsWith('/api') ? '' : '/api'}/inquiries`
+    : '';
 
 const views = [...document.querySelectorAll('.view')];
 const links = [...document.querySelectorAll('[data-view]')];
@@ -1022,8 +1025,8 @@ introClose?.addEventListener('click', () => {
 
 const inquiryModal = document.getElementById('inquiry-modal');
 const inquiryForm = document.getElementById('inquiry-form');
-if (inquiryForm && inquiryApiBase) {
-    inquiryForm.dataset.apiEndpoint = `${inquiryApiBase}/inquiries`;
+if (inquiryForm && inquiryApiEndpoint) {
+    inquiryForm.dataset.apiEndpoint = inquiryApiEndpoint;
 }
 const inquiryFormPanel = inquiryModal?.querySelector('.inquiry-form-panel');
 const inquiryReviewPanel = inquiryModal?.querySelector('.inquiry-review-panel');
@@ -1044,6 +1047,23 @@ let inquiryLastTrigger = null;
 
 function capitalizeNameInitials(value) {
     return value.replace(/(^|[\s'’\-])(\p{L})/gu, (match, separator, initial) => `${separator}${initial.toUpperCase()}`);
+}
+
+function createSubmissionToken() {
+    if (typeof window.crypto?.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+    }
+
+    if (typeof window.crypto?.getRandomValues !== 'function') {
+        return '';
+    }
+
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 const cvModal = document.getElementById('cv-modal');
@@ -1177,8 +1197,8 @@ function updateServiceFields() {
 
 function resetInquiry() {
     inquiryForm?.reset();
-    if (inquirySubmissionToken && window.crypto?.randomUUID) {
-        inquirySubmissionToken.value = window.crypto.randomUUID();
+    if (inquirySubmissionToken) {
+        inquirySubmissionToken.value = createSubmissionToken();
     }
     inquiryType.value = inquiryLastTrigger?.dataset.inquiryType || 'General Inquiry';
     updateServiceFields();
@@ -1236,6 +1256,67 @@ function inquiryFormValues() {
     };
 }
 
+function inquiryApiPayload() {
+    const data = new FormData(inquiryForm);
+    const serviceCategoryValue = String(data.get('service_category') || '');
+    const payload = {
+        submission_token: String(data.get('submission_token') || ''),
+        _honey: String(data.get('_honey') || ''),
+        full_name: capitalizeNameInitials(String(data.get('full_name') || '').trim()),
+        email: String(data.get('email') || '').trim(),
+        inquiry_type: String(data.get('inquiry_type') || ''),
+        service_category: serviceCategoryValue,
+        description: String(data.get('description') || ''),
+    };
+
+    const optionalFields = [
+        'contact_number',
+        'company',
+        'project_title',
+        'requirements',
+        'budget',
+        'timeline',
+    ];
+
+    optionalFields.forEach((field) => {
+        const value = String(data.get(field) || '');
+        if (value.trim() !== '') {
+            payload[field] = value;
+        }
+    });
+
+    if (serviceCategoryValue === 'Others') {
+        payload.custom_service = String(data.get('custom_service') || '').trim();
+    } else {
+        payload.specific_service = String(data.get('specific_service') || '');
+    }
+
+    return payload;
+}
+
+function inquiryValidationMessage(result) {
+    const messages = Object.values(result?.errors || {})
+        .flat()
+        .filter((message) => typeof message === 'string' && message.trim() !== '')
+        .slice(0, 5);
+
+    return messages.length > 0
+        ? messages.join(' ')
+        : 'Please review the inquiry details and try again.';
+}
+
+function inquiryUnavailableMessage(result) {
+    if (result?.message === 'The inquiry form is temporarily unavailable. Please try again later.') {
+        return 'The inquiry service is temporarily unavailable. Your inquiry was not confirmed. Please try again later.';
+    }
+
+    if (result?.message === 'Your inquiry was saved, but notifications could not be queued. Please try again.') {
+        return 'Your inquiry was saved, but its notifications could not be queued. You can retry with this form, or contact Kyle before submitting again.';
+    }
+
+    return 'The inquiry service could not finish processing your request. Your details are still here; please try again later.';
+}
+
 function renderInquiryReview(values) {
     if (!inquiryReview) {
         return;
@@ -1290,16 +1371,69 @@ inquiryConfirm?.addEventListener('click', async () => {
     if (inquirySubmitting || !inquiryForm) {
         return;
     }
+
+    const endpoint = inquiryForm.dataset.apiEndpoint;
+    if (!endpoint) {
+        setInquiryError('The inquiry service is not configured for this site. Your details are still here; please try again later.');
+        return;
+    }
+
+    if (inquirySubmissionToken && !inquirySubmissionToken.value) {
+        inquirySubmissionToken.value = createSubmissionToken();
+    }
+    if (!inquirySubmissionToken?.value) {
+        setInquiryError('This browser could not prepare a secure inquiry token. Please refresh the page and try again.');
+        return;
+    }
+
     inquirySubmitting = true;
     inquiryConfirm.disabled = true;
     inquiryConfirm.setAttribute('aria-busy', 'true');
     setInquiryError('');
-    inquirySubmitting = false;
-    inquiryConfirm.disabled = false;
-    inquiryConfirm.removeAttribute('aria-busy');
-    setInquiryError(inquiryApiBase
-        ? 'Inquiry delivery is not enabled in this frontend build yet.'
-        : 'Inquiry delivery is not connected yet. Please contact Kyle by email or LinkedIn.');
+
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            mode: 'cors',
+            credentials: 'omit',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(inquiryApiPayload()),
+        });
+        const result = await response.json().catch(() => null);
+
+        if (response.status === 202) {
+            const acceptedMessages = new Set([
+                'Your inquiry was received and notification emails were sent.',
+                'Your inquiry was received and the owner was notified, but the confirmation email could not be sent yet.',
+            ]);
+            inquiryStatusMessage.textContent = acceptedMessages.has(result?.message)
+                ? result.message
+                : 'Your inquiry was received. Email notifications are processing.';
+            showInquiryPanel(inquiryStatusPanel);
+            return;
+        }
+
+        if (response.status === 422) {
+            setInquiryError(inquiryValidationMessage(result));
+        } else if (response.status === 403) {
+            setInquiryError('This site was not allowed to submit the inquiry. Please contact Kyle if you believe this is an error.');
+        } else if (response.status === 429) {
+            setInquiryError('Too many attempts were made. Please wait a minute before retrying. Your details are still here.');
+        } else if (response.status === 503) {
+            setInquiryError(inquiryUnavailableMessage(result));
+        } else {
+            setInquiryError('The inquiry could not be processed. Your details are still here; please try again later.');
+        }
+    } catch {
+        setInquiryError('We could not connect to the inquiry service. Your details are still here; check your connection and try again.');
+    } finally {
+        inquirySubmitting = false;
+        inquiryConfirm.disabled = false;
+        inquiryConfirm.removeAttribute('aria-busy');
+    }
 });
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && cvModal && !cvModal.hidden) {
