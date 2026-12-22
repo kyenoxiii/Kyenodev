@@ -1,0 +1,982 @@
+
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FFFFFF">
+    <script>
+        (() => {
+            const savedTheme = window.localStorage.getItem('kyeno-theme');
+            const theme = savedTheme === 'dark' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = theme;
+            document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#080808' : '#FFFFFF';
+        })();
+    </script>
+    <title>Kyeno Dev</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script type="module" src="/src/js/app.js"></script></head>
+<body>
+<div class="layout">
+    <aside class="sidebar" aria-label="Portfolio navigation">
+        <div class="side-top">
+            <a class="brand" href="#home" data-view="home"><span class="brand-first">KYLE</span><span class="brand-last">GUILLANO.</span></a>
+            <button class="theme-button" data-theme-toggle type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <i class="theme-button-icon theme-button-icon--moon" data-lucide="moon" aria-hidden="true"></i>
+                <i class="theme-button-icon theme-button-icon--sun" data-lucide="sun" aria-hidden="true"></i>
+            </button>
+            <button id="menu-trigger" class="menu-trigger" type="button" aria-label="Toggle navigation" aria-controls="main-navigation" aria-expanded="false"><span id="menu-icon" aria-hidden="true"><i data-lucide="house"></i></span></button>
+        </div>
+        <div class="sidebar-center">
+            <p class="sidebar-kicker">BASED IN THE PHILIPPINES</p>
+            <p class="sidebar-title">Design<br>with<br>purpose.</p>
+            <p class="sidebar-copy">Thoughtful digital experiences, lasting craftsmanship, and a clear point of view—made with purpose.</p>
+            <nav id="main-navigation" class="nav-list" aria-label="Main navigation">
+                                    <a class="nav-link" href="#home" data-view="home" data-icon="house"  aria-current="page" ><i data-lucide="house"></i><span>Home</span></a>
+                                    <a class="nav-link" href="#about" data-view="about" data-icon="user-round" ><i data-lucide="user-round"></i><span>About</span></a>
+                                    <a class="nav-link" href="#workplace" data-view="workplace" data-icon="monitor" ><i data-lucide="monitor"></i><span>Workplace</span></a>
+                                    <a class="nav-link" href="#services" data-view="services" data-icon="sparkles" ><i data-lucide="sparkles"></i><span>Services</span></a>
+                                    <a class="nav-link" href="#projects" data-view="projects" data-icon="layers-3" ><i data-lucide="layers-3"></i><span>Projects</span></a>
+                                    <a class="nav-link" href="#certifications" data-view="certifications" data-icon="badge-check" ><i data-lucide="badge-check"></i><span>Certifications</span></a>
+                                    <a class="nav-link" href="#insights" data-view="insights" data-icon="lightbulb" ><i data-lucide="lightbulb"></i><span>Insights</span></a>
+                            </nav>
+        </div>
+        <div class="side-footer">
+            <a class="side-contact" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=kylejannsenn%40gmail.com" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span>kylejannsenn@gmail.com</span></a>
+            <a class="side-contact" href="https://www.linkedin.com/in/kyle-guillano/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg><span>linkedin.com/in/kyle-guillano</span></a>
+        </div>
+    </aside>
+
+    <main id="top" class="content" tabindex="-1">
+        <div id="home" class="view active" role="region" aria-labelledby="hero-heading">
+            <div id="home-tech-bubbles" class="home-tech-bubbles" role="group" aria-label="Technology stack icons"></div>
+            <div class="kyeno-chibi" data-kyeno-chibi data-asset-base="/Images/chibi" data-state="INITIAL_BUBBLE_IDLE" hidden>
+    <span class="kyeno-chibi__shadow" aria-hidden="true"></span>
+    <img
+        class="kyeno-chibi__image"
+        src="/Images/chibi/sleeping/sleeping_01.png"
+        alt=""
+        draggable="false"
+        fetchpriority="high"
+    >
+    <div class="kyeno-chibi__dialogue" role="status" aria-live="polite">
+        <span class="kyeno-chibi__dialogue-text">Hello! I'm Kyle Guillano.</span>
+        <div class="kyeno-chibi__dialogue-actions" aria-label="Sleeping dialogue options" hidden>
+            <button class="kyeno-chibi__dialogue-action nav-link" type="button" disabled>Ask KYENO</button>
+            <button class="kyeno-chibi__dialogue-action nav-link" type="button" data-typing-test-open aria-haspopup="dialog" aria-controls="kyeno-typing-modal">Typing Test</button>
+        </div>
+    </div>
+</div>
+            <section class="hero content-inner">
+                <div id="intro-panel" class="video-panel" hidden>
+                    <div class="video-panel-head"><h2>Meet Kyle</h2><button id="intro-close" class="video-close" type="button" aria-label="Close introduction"><i data-lucide="x"></i></button></div>
+                    <p class="video-note">Introduction video coming soon. Reach out to start a conversation.</p>
+                </div>
+                <div class="hero-main">
+                    <h1 id="hero-heading">Ideas made<br><span class="accent">to matter.</span></h1>
+                    <div class="hero-bottom">
+                        <p class="hero-description">Where technology meets creativity, ideas become possibilities, and possibilities become something real.</p>
+                        <button class="button inquiry-trigger" type="button" data-inquiry-type="Quote Request">Request a quote <i data-lucide="arrow-up-right"></i></button>
+                    </div>
+                </div>
+                <span class="eyebrow"></span>
+            </section>
+        </div>
+
+        <div id="about" class="view" role="region" aria-labelledby="about-heading" hidden>
+            <section class="section content-inner about-section">
+                <div class="about-grid">
+                    <div class="about-media">
+                        <div class="about-art">
+                            <img src="/Images/me.png" alt="Kyle Guillano at work" loading="lazy">
+                            <button class="about-play" type="button" aria-label="Play introduction video" aria-controls="about-video-panel"><i data-lucide="play" aria-hidden="true"></i></button>
+                            <div id="about-video-panel" class="about-video-panel" hidden>
+                                <div class="about-video-toolbar" aria-label="Video controls">
+                                    <button class="about-video-close" type="button" aria-label="Close introduction video"><i data-lucide="x" aria-hidden="true"></i></button>
+                                </div>
+                                <video playsinline preload="metadata">
+                                    <source src="/Images/1.mp4" type="video/mp4">
+                                    Your browser does not support video playback.
+                                </video>
+                                <div class="about-video-controls" aria-label="Video controls">
+                                    <input type="range" min="0" max="0" value="0" step="0.1" data-video-seek aria-label="Seek video">
+                                    <div class="about-video-control-row">
+                                        <button type="button" data-video-action="play" aria-label="Play video"><i data-lucide="play"></i></button>
+                                        <span class="about-video-time" data-video-time>0:00 / 0:00</span>
+                                        <button type="button" data-video-action="mute" aria-label="Mute video"><i data-lucide="volume-2"></i></button>
+                                        <input class="about-video-volume" type="range" min="0" max="1" value="1" step="0.05" data-video-volume aria-label="Video volume">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="about-copy"><span class="eyebrow">01 / Introduction</span><h2 id="about-heading">The person<br>behind the work.</h2><br><p>I’m Kyle, a creative who believes the strongest work starts with listening. I bring curiosity, clarity, and attention to detail to every project—so the final result feels as good as it looks.</p><br><p>Whether you’re shaping a new idea or refining an existing one, I’d love to hear where you want to go.</p></div>
+                </div>
+                <div class="about-actions">
+                    <div class="about-socials" aria-label="Social links">
+                        <a href="https://www.facebook.com/KyenoXIII/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><img src="https://cdn.simpleicons.org/facebook/14281e" alt=""></a>
+                        <a href="https://www.instagram.com/kyenvii/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><img src="https://cdn.simpleicons.org/instagram/14281e" alt=""></a>
+                        <a href="https://github.com/kyenoxiii" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><img src="https://cdn.simpleicons.org/github/14281e" alt=""></a>
+                        <a class="about-olj" href="https://www.onlinejobs.ph/jobseekers/info/2863010" target="_blank" rel="noopener noreferrer" aria-label="OnlineJobs.ph">OLJ</a>
+                    </div>
+                    <button class="cv-button" id="cv-preview-button" type="button" aria-haspopup="dialog" aria-controls="cv-modal">CV Preview</button>
+                </div>
+                <div class="detail-strip" aria-label="My process">
+                    <div class="detail"><strong>Listen</strong><span>Understand the people, purpose, and possibilities behind the brief.</span></div>
+                    <div class="detail"><strong>Explore</strong><span>Find a direction that feels distinct, useful, and true to your goals.</span></div>
+                    <div class="detail"><strong>Refine</strong><span>Give the small details the same care as the big idea.</span></div>
+                </div>
+            </section>
+                <section class="about-experience" aria-labelledby="experience-heading">
+                    <div class="about-subsection-head"><span class="eyebrow">03 / Professional Background</span><h3 id="experience-heading">Experience</h3><p>A look at the professional experiences and practical work that have helped shape my skills in technology, data, and problem-solving.</p></div>
+                    <div class="experience-timeline">
+                        <article class="experience-entry">
+                            <div class="experience-date"><time>August – September 2026</time></div>
+                            <div class="experience-marker" aria-hidden="true"></div>
+                            <div class="experience-details">
+                                <h4>Remote VA / Research &amp; Data Assistant</h4>
+                                <p class="experience-company">Seller Universe</p>
+                                <p class="experience-meta">Remote</p>
+                                <ul>
+                                    <li>Conducted business and marketing research to support operational needs.</li>
+                                    <li>Performed product and competitor research.</li>
+                                    <li>Organized and reviewed data for accuracy and quality.</li>
+                                    <li>Assisted with e-commerce content research and requirements.</li>
+                                </ul>
+                            </div>
+                        </article>
+                        <article class="experience-entry">
+                            <div class="experience-date"><time>February – May 2026</time></div>
+                            <div class="experience-marker" aria-hidden="true"></div>
+                            <div class="experience-details">
+                                <h4>IT Intern</h4>
+                                <p class="experience-company">KLIA / Krislizz International Academy Inc.</p>
+                                <p class="experience-meta">Internship / On-the-Job Training</p>
+                                <ul>
+                                    <li>Contributed to a QR-based attendance and Daily Time Record system.</li>
+                                    <li>Provided technical support and troubleshooting.</li>
+                                    <li>Assisted with software and database maintenance.</li>
+                                    <li>Helped with LAN cabling and network setup.</li>
+                                    <li>Supported data encoding and event-related design tasks.</li>
+                                </ul>
+                            </div>
+                        </article>
+                        <article class="experience-entry">
+                            <div class="experience-date"><time>December 2020 – May 2022</time></div>
+                            <div class="experience-marker" aria-hidden="true"></div>
+                            <div class="experience-details">
+                                <h4>Data Encoder</h4>
+                                <p class="experience-company">JAE Philippines</p>
+                                <p class="experience-meta">General Trias, Cavite</p>
+                                <ul>
+                                    <li>Encoded and maintained inventory and stock records.</li>
+                                    <li>Assisted with parts and inventory verification.</li>
+                                    <li>Supported warehouse data management.</li>
+                                    <li>Helped coordinate production allocation records.</li>
+                                </ul>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+            <section class="section content-inner about-education" aria-labelledby="education-heading">
+                    <div class="about-subsection-head"><span class="eyebrow">04 / Academic Background</span><h3 id="education-heading">Education</h3></div>
+                    <article class="education-card">
+                        <i data-lucide="graduation-cap" aria-hidden="true"></i>
+                        <div class="education-details">
+                            <span class="education-status">College Graduate</span>
+                            <h4>Bachelor of Science in Information Technology</h4>
+                            <p>Cavite State University – Trece Martires City Campus</p>
+                            <span class="education-achievement">Dean's List – Freshman and Sophomore Years</span>
+                        </div>
+                    </article>
+            </section>
+            <section class="closing"><div class="content-inner"><span class="eyebrow">Let&#039;s collaborate</span><h2>Let&#039;s make<br><span>it meaningful.</span></h2><div class="closing-row"><p>Have an idea in mind? Tell me what you&#039;re building and where you&#039;d like to take it.</p><button class="button inquiry-trigger" type="button" data-inquiry-type="General Inquiry">Get in touch <i data-lucide="arrow-up-right"></i></button></div></div></section>
+        </div>
+
+        <div id="workplace" class="view" role="region" aria-labelledby="workplace-heading" hidden>
+            <section class="section content-inner workplace-section">
+                <header class="workplace-banner">
+                    <img src="/Images/workplace.jpg" alt="" loading="lazy">
+                    <div class="workplace-banner-copy">
+                        <span class="eyebrow">The tools behind the work</span>
+                        <h2 id="workplace-heading">Workplace</h2>
+                        <p>A closer look at my workstation, equipment, and connectivity setup.</p>
+                    </div>
+                </header>
+                <div class="workplace-grid" aria-label="Workplace equipment">
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/laptop.png" alt="ASUS laptop" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Main workstation</span>
+                                <h3>ASUS</h3>
+                                <p class="workplace-device-type">Laptop · ASUS</p>
+                                <ul class="workplace-specs">
+                                                                            <li>Processor: AMD Ryzen 5 7530U</li>
+                                                                            <li>Memory: 16GB RAM</li>
+                                                                            <li>Storage: 512GB SSD</li>
+                                                                            <li>Graphics: AMD Radeon integrated graphics</li>
+                                                                            <li>Display: 16-inch WUXGA (1920 × 1200)</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/monitor.png" alt="Samsung gaming monitor" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Display</span>
+                                <h3>Samsung Essential (27&quot;)</h3>
+                                <p class="workplace-device-type">External monitor · Samsung</p>
+                                <ul class="workplace-specs">
+                                                                            <li>Resolution: Full HD (1920 × 1080)</li>
+                                                                            <li>Refresh rate: 144Hz</li>
+                                                                            <li>Panel: IPS</li>
+                                                                            <li>Response time: 1ms MPRT</li>
+                                                                            <li>Model: LS27HG310EEXXP</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/mouse.png" alt="Attack Shark wireless mouse" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Peripherals</span>
+                                <h3>Attack Shark X11</h3>
+                                <p class="workplace-device-type">Wireless mouse · Attack Shark</p>
+                                <ul class="workplace-specs">
+                                                                            <li>Sensor: PixArt PAW3311</li>
+                                                                            <li>Advertised DPI: Up to 22,000</li>
+                                                                            <li>Connectivity: Bluetooth, 2.4GHz wireless, wired</li>
+                                                                            <li>Charging dock</li>
+                                                                            <li>Lightweight ergonomic design</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/keyboard.png" alt="XPANSE AURA68 mechanical keyboard" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Peripherals</span>
+                                <h3>XPANSE AURA68</h3>
+                                <p class="workplace-device-type">Mechanical keyboard · XPANSE</p>
+                                <ul class="workplace-specs">
+                                                                            <li>Layout: 68 keys</li>
+                                                                            <li>Connectivity: Bluetooth and 2.4GHz wireless</li>
+                                                                            <li>RGB lighting</li>
+                                                                            <li>Compact keyboard design</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/Microphone.png" alt="RAYHAYES USB condenser microphone" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Audio</span>
+                                <h3>RAYHAYES JI-M10</h3>
+                                <p class="workplace-device-type">USB condenser microphone · RAYHAYES</p>
+                                <ul class="workplace-specs">
+                                                                            <li>USB connectivity</li>
+                                                                            <li>RGB lighting</li>
+                                                                            <li>Desktop microphone</li>
+                                                                            <li>Voice recording and communication</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/earphone.png" alt="Baseus wired in-ear earphones" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Audio</span>
+                                <h3>Baseus Encok CZ11</h3>
+                                <p class="workplace-device-type">Wired in-ear earphones · Baseus</p>
+                                <ul class="workplace-specs">
+                                                                            <li>Wired connection</li>
+                                                                            <li>In-ear design</li>
+                                                                            <li>Lightweight construction</li>
+                                                                            <li>Everyday audio and communication</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                            <article class="workplace-card">
+                            <div class="workplace-card-image"><img src="/Images/camera.png" alt="ANSEN network camera webcam" loading="lazy"></div>
+                            <div class="workplace-card-copy">
+                                <span class="eyebrow">Video</span>
+                                <h3>ANSEN Network Camera</h3>
+                                <p class="workplace-device-type">Webcam · ANSEN</p>
+                                <ul class="workplace-specs">
+                                                                            <li>Advertised resolution: 1080P</li>
+                                                                            <li>Integrated microphone</li>
+                                                                            <li>USB connectivity</li>
+                                                                            <li>Video conferencing</li>
+                                                                    </ul>
+                            </div>
+                        </article>
+                                        <article class="workplace-card workplace-connectivity-card">
+                        <div class="workplace-gallery" data-workplace-carousel>
+                            <img src="/Images/connectivity.jpg" alt="Home connectivity setup" data-workplace-slide loading="lazy">
+                            <img src="/Images/internet.png" alt="internet connection" data-workplace-slide hidden loading="lazy">
+                            <img src="/Images/Dito.png" alt="DITO 5G backup internet" data-workplace-slide hidden loading="lazy">
+                            <button type="button" data-workplace-slide-next aria-label="Show next connectivity image"><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="workplace-card-copy">
+                            <span class="eyebrow">Connectivity</span>
+                            <h3>Internet setup</h3>
+                            <p class="workplace-device-type">PLDT Fiber · DITO 5G backup</p>
+                            <ul class="workplace-specs">
+                                <li>Primary ISP: PLDT</li>
+                                <li>Primary connection: Fiber</li>
+                                <li>Subscribed speed: 300 Mbps</li>
+                                <li>Backup ISP: DITO</li>
+                                <li>Backup connection: 5G</li>
+                                <li>Backup device: Home WiFi router</li>
+                                <li>Setup: Dual internet connections</li>
+                            </ul>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </div>
+
+        <div id="services" class="view" role="region" aria-labelledby="services-heading" hidden>
+            <section class="section content-inner"><div class="section-head"><div><span class="eyebrow">02 / What I can do</span><h2 id="services-heading">How I can help</h2></div><p class="section-note">From the first conversation to the finishing touches, every decision should serve a purpose.</p></div>
+                <div class="service-grid">
+                                            <article class="service-card">
+                            <i data-lucide="code-2" aria-hidden="true"></i>
+                            <h3>Software &amp; Game Development</h3>
+                                                            <div class="service-subcategories" aria-label="Service subcategories">
+                                                                            <span>Web Development</span>
+                                                                            <span>Game Development</span>
+                                                                    </div>
+                                                        <p>Build functional websites, web applications, and interactive game experiences through development, scripting, and system design.</p>
+                            <div class="service-tags" aria-label="Relevant skills and technologies">
+                                                                    <span>Laravel</span>
+                                                                    <span>PHP</span>
+                                                                    <span>JavaScript</span>
+                                                                    <span>MySQL</span>
+                                                                    <span>Roblox Studio</span>
+                                                                    <span>Lua</span>
+                                                            </div>
+                        </article>
+                                            <article class="service-card">
+                            <i data-lucide="workflow" aria-hidden="true"></i>
+                            <h3>AI &amp; Workflow Automation</h3>
+                                                        <p>Explore smarter workflows by connecting tools, automating repetitive tasks, and implementing AI-assisted solutions.</p>
+                            <div class="service-tags" aria-label="Relevant skills and technologies">
+                                                                    <span>Python</span>
+                                                                    <span>AI Tools</span>
+                                                                    <span>Workflow Automation</span>
+                                                                    <span>Integrations</span>
+                                                            </div>
+                        </article>
+                                            <article class="service-card">
+                            <i data-lucide="search-check" aria-hidden="true"></i>
+                            <h3>Data Research &amp; Virtual Assistance</h3>
+                                                        <p>Gather, organize, verify, and analyze information to support business operations and decision-making.</p>
+                            <div class="service-tags" aria-label="Relevant skills and technologies">
+                                                                    <span>Web Research</span>
+                                                                    <span>Data Entry</span>
+                                                                    <span>Competitor Research</span>
+                                                                    <span>Data Organization</span>
+                                                                    <span>Quality Assurance</span>
+                                                            </div>
+                        </article>
+                                            <article class="service-card">
+                            <i data-lucide="shopping-bag" aria-hidden="true"></i>
+                            <h3>E-commerce Support</h3>
+                                                        <p>Assist with product research, product listings, catalog organization, and marketplace-related tasks.</p>
+                            <div class="service-tags" aria-label="Relevant skills and technologies">
+                                                                    <span>Shopify</span>
+                                                                    <span>Product Research</span>
+                                                                    <span>Product Listings</span>
+                                                                    <span>Amazon Marketplace</span>
+                                                                    <span>PPC Exposure</span>
+                                                            </div>
+                        </article>
+                                            <article class="service-card">
+                            <i data-lucide="clapperboard" aria-hidden="true"></i>
+                            <h3>Video &amp; Motion Design</h3>
+                                                        <p>Create engaging video content, promotional edits, motion graphics, and visual storytelling for digital platforms.</p>
+                            <div class="service-tags" aria-label="Relevant skills and technologies">
+                                                                    <span>Video Editing</span>
+                                                                    <span>Motion Graphics</span>
+                                                                    <span>Content Production</span>
+                                                            </div>
+                        </article>
+                                            <article class="service-card">
+                            <i data-lucide="box" aria-hidden="true"></i>
+                            <h3>3D &amp; Creative Production</h3>
+                                                        <p>Explore 3D assets, animation, visual concepts, and AI-assisted creative production.</p>
+                            <div class="service-tags" aria-label="Relevant skills and technologies">
+                                                                    <span>Blender</span>
+                                                                    <span>3D Modeling</span>
+                                                                    <span>Animation</span>
+                                                                    <span>AI Creative Tools</span>
+                                                            </div>
+                        </article>
+                                    </div>
+            </section>
+            <section class="closing"><div class="content-inner"><span class="eyebrow">A good place to start</span><h2>Let&#039;s build<br><span>something useful.</span></h2><div class="closing-row"><p>From websites and automation to interactive experiences and creative projects, let&#039;s turn ideas into practical solutions.</p><button class="button inquiry-trigger" type="button" data-inquiry-type="New Project">START A PROJECT <i data-lucide="arrow-up-right"></i></button></div></div></section>
+        </div>
+
+        <div id="projects" class="view" role="region" aria-labelledby="projects-heading" hidden>
+            <section class="section content-inner"><div class="section-head projects-head"><div><span class="eyebrow"></span><h2 id="projects-heading">Projects</h2><p class="section-note">A selection of ideas turned into useful, memorable experiences.</p></div>
+                <nav class="project-island" aria-label="Project categories">
+                    <button class="project-island-title" type="button" data-project-top aria-label="Return to Projects top">Projects</button>
+                                            <a href="#web-development" data-project-target="web-development"><i data-lucide="code-2" aria-hidden="true"></i><span>Web Dev</span></a>
+                                            <a href="#ai-automation" data-project-target="ai-automation"><i data-lucide="bot" aria-hidden="true"></i><span>AI &amp; Automation</span></a>
+                                            <a href="#data-research" data-project-target="data-research"><i data-lucide="database" aria-hidden="true"></i><span>Data &amp; Research</span></a>
+                                            <a href="#game-development" data-project-target="game-development"><i data-lucide="gamepad-2" aria-hidden="true"></i><span>Game Dev</span></a>
+                                            <a href="#creative-multimedia" data-project-target="creative-multimedia"><i data-lucide="palette" aria-hidden="true"></i><span>Creative &amp; Multimedia</span></a>
+                                    </nav>
+                <div class="project-pagination-mobile" role="tablist" aria-label="Project category carousel">
+                                            <button type="button" class="project-pagination-dot" role="tab" data-project-dot="web-development" aria-label="Go to project category 1" aria-controls="web-development"  aria-selected="true" ></button>
+                                            <button type="button" class="project-pagination-dot" role="tab" data-project-dot="ai-automation" aria-label="Go to project category 2" aria-controls="ai-automation"  aria-selected="false" ></button>
+                                            <button type="button" class="project-pagination-dot" role="tab" data-project-dot="data-research" aria-label="Go to project category 3" aria-controls="data-research"  aria-selected="false" ></button>
+                                            <button type="button" class="project-pagination-dot" role="tab" data-project-dot="game-development" aria-label="Go to project category 4" aria-controls="game-development"  aria-selected="false" ></button>
+                                            <button type="button" class="project-pagination-dot" role="tab" data-project-dot="creative-multimedia" aria-label="Go to project category 5" aria-controls="creative-multimedia"  aria-selected="false" ></button>
+                                    </div>
+            </div>
+                                <section class="idea-showcase" data-idea-showcase role="region" aria-label="Project showcase" aria-roledescription="project card carousel">
+                    <div class="idea-deck-controls">
+                        <button class="idea-arrow" type="button" data-idea-direction="backward" aria-label="Accelerate carousel backward to ×3 speed" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="idea-icon-normal" d="M19 12H5m7 7-7-7 7-7"/><path class="idea-icon-fast" d="m19 5-7 7 7 7V5Zm-7 0-7 7 7 7V5Z"/></svg></button>
+                        <div class="idea-deck" data-idea-deck tabindex="0" aria-label="Project cards">
+                                                                                    <div class="idea-card " data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View A softer way forward project overview">
+                                            <img src="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>Web Development</span><h4>A softer way forward</h4><p>Brand identity · Art direction</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="idea-card-category-badge">Web Development</span><h4>A softer way forward</h4><p>Web experiences designed to be clear, useful, and memorable.</p><p class="idea-card-type">Brand identity · Art direction</p>
+                                            <a class="idea-card-project-link" href="#project-detail-web-development-a-softer-way-forward" data-idea-project-link="project-detail-web-development-a-softer-way-forward" data-idea-category="web-development">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                                            <div class="idea-card " data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View Built for better days project overview">
+                                            <img src="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>Web Development</span><h4>Built for better days</h4><p>Digital experience · Strategy</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="idea-card-category-badge">Web Development</span><h4>Built for better days</h4><p>Web experiences designed to be clear, useful, and memorable.</p><p class="idea-card-type">Digital experience · Strategy</p>
+                                            <a class="idea-card-project-link" href="#project-detail-web-development-built-for-better-days" data-idea-project-link="project-detail-web-development-built-for-better-days" data-idea-category="web-development">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                                                                                                <div class="idea-card " data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View Digital, made human project overview">
+                                            <img src="https://images.pexels.com/photos/1647962/pexels-photo-1647962.jpeg" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>AI &amp; Automation</span><h4>Digital, made human</h4><p>Web experience · Digital design</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="idea-card-category-badge">AI &amp; Automation</span><h4>Digital, made human</h4><p>Thoughtful systems that reduce friction and give good ideas room to grow.</p><p class="idea-card-type">Web experience · Digital design</p>
+                                            <a class="idea-card-project-link" href="#project-detail-ai-automation-digital-made-human" data-idea-project-link="project-detail-ai-automation-digital-made-human" data-idea-category="ai-automation">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                                                                                                <div class="idea-card idea-card--research" data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View E-commerce Product Research &amp; Content Preparation project overview">
+                                            <img src="/Images/project imgaes/data &amp; reserach/1.png" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>Data &amp; Research</span><h4>E-commerce Product Research &amp; Content Preparation</h4><p>Seller Universe · Remote VA / Research &amp; Data Assistant</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="idea-card-category-badge">Data &amp; Research</span><h4>E-commerce Product Research &amp; Content Preparation</h4><p>Research-led thinking that turns signals into practical direction.</p><p class="idea-card-type">Seller Universe · Remote VA / Research &amp; Data Assistant</p>
+                                            <a class="idea-card-project-link" href="#project-detail-data-research-e-commerce-product-research-content-preparation" data-idea-project-link="project-detail-data-research-e-commerce-product-research-content-preparation" data-idea-category="data-research">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                                                                                                <div class="idea-card " data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View A world worth exploring project overview">
+                                            <img src="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>Game Development</span><h4>A world worth exploring</h4><p>Game systems · Interaction design</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="idea-card-category-badge">Game Development</span><h4>A world worth exploring</h4><p>Playful worlds and interactions built around curiosity and connection.</p><p class="idea-card-type">Game systems · Interaction design</p>
+                                            <a class="idea-card-project-link" href="#project-detail-game-development-a-world-worth-exploring" data-idea-project-link="project-detail-game-development-a-world-worth-exploring" data-idea-category="game-development">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                                                                                                <div class="idea-card " data-idea-card>
+                                    <div class="idea-card-inner">
+                                        <button class="idea-card-face idea-card-front" type="button" data-idea-flip aria-expanded="false" aria-label="View Made to be remembered project overview">
+                                            <img src="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg" alt="" loading="lazy">
+                                            <div class="idea-card-caption"><span>Creative &amp; Multimedia</span><h4>Made to be remembered</h4><p>Creative direction · Multimedia</p><span class="idea-card-hint" aria-hidden="true">Overview ↗</span></div>
+                                        </button>
+                                        <div class="idea-card-face idea-card-back" aria-hidden="true" inert>
+                                            <button class="idea-card-close" type="button" data-idea-close aria-label="Close project overview">×</button>
+                                            <span class="idea-card-category-badge">Creative &amp; Multimedia</span><h4>Made to be remembered</h4><p>Visual stories, motion, and content with a clear point of view.</p><p class="idea-card-type">Creative direction · Multimedia</p>
+                                            <a class="idea-card-project-link" href="#project-detail-creative-multimedia-made-to-be-remembered" data-idea-project-link="project-detail-creative-multimedia-made-to-be-remembered" data-idea-category="creative-multimedia">View Project <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                                                            </div>
+                        <button class="idea-arrow" type="button" data-idea-direction="forward" aria-label="Accelerate carousel forward to ×3 speed" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="idea-icon-normal" d="M5 12h14m-7-7 7 7-7 7"/><path class="idea-icon-fast" d="m5 5 7 7-7 7V5Zm7 0 7 7-7 7V5Z"/></svg></button>
+                    </div>
+                    <span class="idea-sr-only" data-idea-status aria-live="polite">Carousel moving at normal speed</span>
+                </section>
+                <div class="project-categories">
+                                            <section id="web-development" class="project-category" aria-labelledby="web-development-heading">
+                            <div class="project-category-head"><h3 id="web-development-heading">Web Development</h3><p>Web experiences designed to be clear, useful, and memorable.</p></div>
+                            <div class="project-grid">
+                                                                                                        <article id="project-detail-web-development-a-softer-way-forward" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg" alt="A softer way forward" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy">
+                                                <h3>A softer way forward</h3>
+                                                <p>Brand identity · Art direction</p>
+                                                                                            </div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">01</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-category="Web Development"
+                                                    data-project-badge="Web Development"
+                                                    data-project-title="A softer way forward"
+                                                    data-project-meta="Brand identity · Art direction"
+                                                    data-project-organization=""
+                                                    data-project-role=""
+                                                    data-project-summary="Web experiences designed to be clear, useful, and memorable."
+                                                    data-project-overview-copy="Brand identity · Art direction"
+                                                    data-project-image="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg"
+                                                    data-project-gallery="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg"
+                                                    data-project-services=""
+                                                    data-project-skills=""
+                                                    data-project-skills-heading=""
+                                                    data-project-deliverables="">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                                                                                        <article id="project-detail-web-development-built-for-better-days" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg" alt="Built for better days" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy">
+                                                <h3>Built for better days</h3>
+                                                <p>Digital experience · Strategy</p>
+                                                                                            </div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">02</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-category="Web Development"
+                                                    data-project-badge="Web Development"
+                                                    data-project-title="Built for better days"
+                                                    data-project-meta="Digital experience · Strategy"
+                                                    data-project-organization=""
+                                                    data-project-role=""
+                                                    data-project-summary="Web experiences designed to be clear, useful, and memorable."
+                                                    data-project-overview-copy="Digital experience · Strategy"
+                                                    data-project-image="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg"
+                                                    data-project-gallery="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg"
+                                                    data-project-services=""
+                                                    data-project-skills=""
+                                                    data-project-skills-heading=""
+                                                    data-project-deliverables="">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                                            </div>
+                        </section>
+                                            <section id="ai-automation" class="project-category" aria-labelledby="ai-automation-heading">
+                            <div class="project-category-head"><h3 id="ai-automation-heading">AI &amp; Automation</h3><p>Thoughtful systems that reduce friction and give good ideas room to grow.</p></div>
+                            <div class="project-grid">
+                                                                                                        <article id="project-detail-ai-automation-digital-made-human" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="https://images.pexels.com/photos/1647962/pexels-photo-1647962.jpeg" alt="Digital, made human" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy">
+                                                <h3>Digital, made human</h3>
+                                                <p>Web experience · Digital design</p>
+                                                                                            </div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">01</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-category="AI &amp; Automation"
+                                                    data-project-badge="AI &amp; Automation"
+                                                    data-project-title="Digital, made human"
+                                                    data-project-meta="Web experience · Digital design"
+                                                    data-project-organization=""
+                                                    data-project-role=""
+                                                    data-project-summary="Thoughtful systems that reduce friction and give good ideas room to grow."
+                                                    data-project-overview-copy="Web experience · Digital design"
+                                                    data-project-image="https://images.pexels.com/photos/1647962/pexels-photo-1647962.jpeg"
+                                                    data-project-gallery="https://images.pexels.com/photos/1647962/pexels-photo-1647962.jpeg"
+                                                    data-project-services=""
+                                                    data-project-skills=""
+                                                    data-project-skills-heading=""
+                                                    data-project-deliverables="">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                                            </div>
+                        </section>
+                                            <section id="data-research" class="project-category" aria-labelledby="data-research-heading">
+                            <div class="project-category-head"><h3 id="data-research-heading">Data &amp; Research</h3><p>Research-led thinking that turns signals into practical direction.</p></div>
+                            <div class="project-grid">
+                                                                                                        <article id="project-detail-data-research-e-commerce-product-research-content-preparation" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="/Images/project imgaes/data &amp; reserach/1.png" alt="E-commerce Product Research &amp; Content Preparation" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy">
+                                                <h3>E-commerce Product Research &amp; Content Preparation</h3>
+                                                <p>Seller Universe · Remote VA / Research &amp; Data Assistant</p>
+                                                                                                    <ul class="project-service-list" aria-label="Project services">
+                                                                                                                    <li>Product Research</li>
+                                                                                                                    <li>Competitor Analysis</li>
+                                                                                                                    <li>CSV Preparation</li>
+                                                                                                                    <li>AI Image Generation</li>
+                                                                                                                    <li>Data Organization</li>
+                                                                                                                    <li>Quality Assurance</li>
+                                                                                                                    <li>Shopify</li>
+                                                                                                            </ul>
+                                                                                            </div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">01</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-category="Data &amp; Research"
+                                                    data-project-badge="Professional Experience"
+                                                    data-project-title="E-commerce Product Research &amp; Content Preparation"
+                                                    data-project-meta="Seller Universe · Remote VA / Research &amp; Data Assistant"
+                                                    data-project-organization="Seller Universe"
+                                                    data-project-role="Remote VA / Research &amp; Data Assistant"
+                                                    data-project-summary="E-commerce research, data preparation, and AI-assisted visual content for Shopify landing pages."
+                                                    data-project-overview-copy="This project involved supporting the development of e-commerce product landing pages for Shopify. My responsibilities included gathering product information, conducting competitor research, organizing product data into structured CSV files, and generating AI-assisted product imagery.
+
+The objective was to prepare the necessary product information and visual assets for presentation within an e-commerce storefront."
+                                                    data-project-image="/Images/project imgaes/data &amp; reserach/1.png"
+                                                    data-project-gallery="/Images/project imgaes/data &amp; reserach/1.png|/Images/project imgaes/data &amp; reserach/2.png|/Images/project imgaes/data &amp; reserach/3.png"
+                                                    data-project-services="Product Research|Competitor Analysis|CSV Preparation|AI Image Generation|Data Organization|Quality Assurance|Shopify"
+                                                    data-project-skills="Excel|AI Tools|Shopify"
+                                                    data-project-skills-heading="Tools"
+                                                    data-project-deliverables="Product Data CSV|Generated Images">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                                            </div>
+                        </section>
+                                            <section id="game-development" class="project-category" aria-labelledby="game-development-heading">
+                            <div class="project-category-head"><h3 id="game-development-heading">Game Development</h3><p>Playful worlds and interactions built around curiosity and connection.</p></div>
+                            <div class="project-grid">
+                                                                                                        <article id="project-detail-game-development-a-world-worth-exploring" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg" alt="A world worth exploring" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy">
+                                                <h3>A world worth exploring</h3>
+                                                <p>Game systems · Interaction design</p>
+                                                                                            </div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">01</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-category="Game Development"
+                                                    data-project-badge="Game Development"
+                                                    data-project-title="A world worth exploring"
+                                                    data-project-meta="Game systems · Interaction design"
+                                                    data-project-organization=""
+                                                    data-project-role=""
+                                                    data-project-summary="Playful worlds and interactions built around curiosity and connection."
+                                                    data-project-overview-copy="Game systems · Interaction design"
+                                                    data-project-image="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg"
+                                                    data-project-gallery="https://images.pexels.com/photos/8534460/pexels-photo-8534460.jpeg"
+                                                    data-project-services=""
+                                                    data-project-skills=""
+                                                    data-project-skills-heading=""
+                                                    data-project-deliverables="">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                                            </div>
+                        </section>
+                                            <section id="creative-multimedia" class="project-category" aria-labelledby="creative-multimedia-heading">
+                            <div class="project-category-head"><h3 id="creative-multimedia-heading">Creative &amp; Multimedia</h3><p>Visual stories, motion, and content with a clear point of view.</p></div>
+                            <div class="project-grid">
+                                                                                                        <article id="project-detail-creative-multimedia-made-to-be-remembered" class="project-card" tabindex="-1">
+                                        <img class="project-image" src="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg" alt="Made to be remembered" loading="lazy">
+                                        <div class="project-info">
+                                            <div class="project-info-copy">
+                                                <h3>Made to be remembered</h3>
+                                                <p>Creative direction · Multimedia</p>
+                                                                                            </div>
+                                            <div class="project-info-actions">
+                                                <span class="project-number">01</span>
+                                                <button class="project-overview-trigger" type="button" data-project-overview
+                                                    data-project-category="Creative &amp; Multimedia"
+                                                    data-project-badge="Creative &amp; Multimedia"
+                                                    data-project-title="Made to be remembered"
+                                                    data-project-meta="Creative direction · Multimedia"
+                                                    data-project-organization=""
+                                                    data-project-role=""
+                                                    data-project-summary="Visual stories, motion, and content with a clear point of view."
+                                                    data-project-overview-copy="Creative direction · Multimedia"
+                                                    data-project-image="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg"
+                                                    data-project-gallery="https://images.pexels.com/photos/3184423/pexels-photo-3184423.jpeg"
+                                                    data-project-services=""
+                                                    data-project-skills=""
+                                                    data-project-skills-heading=""
+                                                    data-project-deliverables="">
+                                                    Project Overview
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                                            </div>
+                        </section>
+                                    </div>
+            </section>
+            <div class="project-overview-modal" data-project-overview-modal hidden>
+                <div class="project-overview-scrim" data-project-overview-close></div>
+                <section class="project-overview-dialog" role="dialog" aria-modal="true" aria-labelledby="project-overview-title" tabindex="-1">
+                    <header class="project-overview-header">
+                        <span class="project-overview-category"><span aria-hidden="true">▣</span> <span data-project-overview-category></span></span>
+                        <button class="project-overview-close" type="button" data-project-overview-close aria-label="Close project overview">×</button>
+                    </header>
+                    <div class="project-overview-layout">
+                        <div class="project-overview-copy">
+                            <h2 id="project-overview-title" data-project-overview-title></h2>
+                            <p class="project-overview-meta" data-project-overview-meta></p>
+                            <p class="project-overview-summary" data-project-overview-summary></p>
+                            <section class="project-overview-block" data-project-services-block hidden>
+                                <h3>Services Provided</h3>
+                                <div class="project-overview-tags" data-project-services></div>
+                            </section>
+                            <section class="project-overview-block">
+                                <h3>Project Overview</h3>
+                                <p data-project-overview-description></p>
+                            </section>
+                            <section class="project-overview-block" data-project-skills-block hidden>
+                                <h3 data-project-skills-heading>Skills &amp; Tools</h3>
+                                <div class="project-overview-tags" data-project-skills></div>
+                            </section>
+                        </div>
+                        <div class="project-overview-gallery">
+                            <button class="project-overview-image-open" type="button" data-project-image-open aria-label="Open large project image preview">
+                                <img data-project-overview-image alt="" loading="lazy">
+                            </button>
+                            <div class="project-overview-thumbnails" data-project-overview-thumbnails></div>
+                            <section class="project-overview-deliverables" data-project-deliverables-block hidden>
+                                <h3><span aria-hidden="true">◇</span> Project Deliverables</h3>
+                                <div class="project-overview-deliverable-grid" data-project-deliverables></div>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="project-image-preview" data-project-image-preview hidden>
+                <button class="project-image-preview-scrim" type="button" tabindex="-1" data-image-preview-close aria-label="Close image preview"></button>
+                <section class="project-image-preview-dialog" role="dialog" aria-modal="true" aria-label="Project image preview">
+                    <button class="project-image-preview-close" type="button" data-image-preview-close aria-label="Close image preview">×</button>
+                    <button class="project-image-preview-arrow is-previous" type="button" data-image-preview-direction="previous" aria-label="Previous image">‹</button>
+                    <img data-project-image-preview-image alt="">
+                    <button class="project-image-preview-arrow is-next" type="button" data-image-preview-direction="next" aria-label="Next image">›</button>
+                </section>
+            </div>
+            <section class="closing"><div class="content-inner"><span class="eyebrow">Your idea could be next</span><h2>Let&#039;s create<br><span>with intention.</span></h2><div class="closing-row"><p>Looking for a creative partner? I’d love to hear about your project.</p><button class="button inquiry-trigger" type="button" data-inquiry-type="General Inquiry">Get in touch <i data-lucide="arrow-up-right"></i></button></div></div></section>
+        </div>
+
+        <div id="certifications" class="view" role="region" aria-labelledby="certifications-heading" hidden>
+            <section class="section content-inner">
+                <div class="section-head">
+                    <div><span class="eyebrow">04 / Credentials</span><h2 id="certifications-heading">Certifications</h2></div>
+                    <p class="section-note">Professional learning milestones that reflect my commitment to developing practical skills in web development.</p>
+                </div>
+                <div class="credential-grid">
+                    <article class="credential-card">
+                        <div class="credential-header">
+                            <h3>Responsive Web Design</h3>
+                            <i data-lucide="award" aria-hidden="true"></i>
+                        </div>
+                        <span class="credential-issuer">freeCodeCamp</span>
+                        <p>Developed a foundation in building responsive and accessible web pages using HTML and CSS. Explored modern layout techniques, including Flexbox and CSS Grid, to create adaptable user interfaces.</p>
+                        <a class="credential-link" href="https://www.freecodecamp.org/certification/kyenoxiii/responsive-web-design-v9" target="_blank" rel="noopener noreferrer">View Certificate <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+                    </article>
+                    <article class="credential-card">
+                        <div class="credential-header">
+                            <h3>JavaScript</h3>
+                            <i data-lucide="award" aria-hidden="true"></i>
+                        </div>
+                        <span class="credential-issuer">freeCodeCamp</span>
+                        <p>Studied JavaScript fundamentals and core programming concepts, including variables, functions, loops, and objects. Explored DOM manipulation, event handling, and asynchronous programming to build interactive web experiences.</p>
+                        <a class="credential-link" href="https://www.freecodecamp.org/certification/kyenoxiii/javascript-v9" target="_blank" rel="noopener noreferrer">View Certificate <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+                    </article>
+                </div>
+            </section>
+            <section class="closing"><div class="content-inner"><span class="eyebrow">Have a requirement?</span><h2>Let&#039;s talk<br><span>specifics.</span></h2><div class="closing-row"><p>Tell me what your project calls for, and I’ll share the details that matter.</p><button class="button inquiry-trigger" type="button" data-inquiry-type="General Inquiry">Get in touch <i data-lucide="arrow-up-right"></i></button></div></div></section>
+        </div>
+
+        <div id="insights" class="view" role="region" aria-labelledby="insights-heading" hidden>
+            <section class="section content-inner"><div class="section-head"><div><span class="eyebrow">05 / Notes on the process</span><h2 id="insights-heading">How I think</h2></div><p class="section-note">A few principles that guide how I approach technology, problem-solving, and the things I build.</p></div>
+                <div class="insight-grid"><article class="insight-card"><div class="insight-card-header"><span class="eyebrow insight-number">01</span><i data-lucide="lightbulb"></i></div><h3>Understand before building</h3><p>Every good solution starts with understanding the problem. I believe in identifying what people actually need before deciding how technology should solve it.</p></article><article class="insight-card"><div class="insight-card-header"><span class="eyebrow insight-number">02</span><i data-lucide="workflow"></i></div><h3>Keep things practical</h3><p>Technology should make things easier, not more complicated. I focus on building useful solutions that serve a clear purpose and solve real problems.</p></article><article class="insight-card"><div class="insight-card-header"><span class="eyebrow insight-number">03</span><i data-lucide="refresh-cw"></i></div><h3>Learn, experiment, improve</h3><p>Technology never stands still. I enjoy exploring new tools, testing different approaches, learning from mistakes, and continuously improving what I create.</p></article></div>
+            </section>
+            <section class="closing"><div class="content-inner"><span class="eyebrow">From thought to action</span><h2>Let&#039;s make<br><span>it matter.</span></h2><div class="closing-row"><p>Have a question or a project idea? I’m always open to a good conversation.</p><button class="button inquiry-trigger" type="button" data-inquiry-type="General Inquiry">Get in touch <i data-lucide="arrow-up-right"></i></button></div></div></section>
+        </div>
+    </main>
+</div>
+<div id="kyeno-typing-modal" class="kyeno-typing-modal" hidden>
+    <section class="kyeno-typing-stage" role="dialog" aria-modal="true" aria-labelledby="typing-title">
+        <button class="close" type="button" data-typing-close aria-label="Close Typing Test">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+        </button>
+        <div class="kyeno-typing-app" data-typing-test>
+            <header class="head">
+                <h1 id="typing-title">Typing Test</h1>
+            </header>
+            <section class="controls glass" aria-label="Test settings">
+                <div class="seg" id="typing-levels" role="group" aria-label="Difficulty">
+                    <button class="active" data-level="easy" type="button">Easy</button>
+                    <button data-level="medium" type="button">Medium</button>
+                    <button data-level="hard" type="button">Hard</button>
+                </div>
+                <button class="tog" id="typing-sound" type="button" aria-pressed="false">
+                    <span class="sw" aria-hidden="true"></span>Sound
+                </button>
+            </section>
+            <p class="muted lvl-desc" id="typing-description"></p>
+            <section class="stats" aria-live="polite">
+                <div class="stat glass"><span id="typing-speed-label">WPM</span><b id="typing-speed">0</b></div>
+                <div class="stat glass"><span>Accuracy</span><b id="typing-accuracy">100%</b></div>
+                <div class="stat glass"><span>Errors</span><b id="typing-errors">0</b></div>
+                <div class="stat glass"><span>Correct chars</span><b id="typing-correct">0</b></div>
+                <div class="stat glass"><span>Consistency</span><b id="typing-consistency">–</b></div>
+            </section>
+            <div class="arena glass" id="typing-arena" tabindex="0" role="textbox" aria-label="Typing passage. Focus here and type the displayed text.">
+                <div class="text" id="typing-passage"></div>
+                <div class="hint" id="typing-hint">Start typing · Esc for restart options</div>
+            </div>
+            <div class="kb-wrap">
+                <div class="kb glass" id="typing-keyboard" aria-hidden="true"></div>
+            </div>
+        </div>
+        <div class="modal" id="typing-results" hidden>
+            <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="typing-result-title">
+                <p class="eyebrow" id="typing-result-level">EASY · COMPLETED</p>
+                <h2 id="typing-result-title">Results</h2>
+                <div class="rhero">
+                    <div class="ring">
+                        <svg viewBox="0 0 120 120" aria-hidden="true">
+                            <circle class="rt" cx="60" cy="60" r="52"></circle>
+                            <circle class="rf" id="typing-ring-fill" cx="60" cy="60" r="52"></circle>
+                        </svg>
+                        <div><b id="typing-result-speed">0</b><span id="typing-result-unit">WPM</span></div>
+                    </div>
+                    <div>
+                        <span class="pbflag" id="typing-personal-best" hidden>New personal best</span>
+                        <p class="sum" id="typing-summary">Your result is ready.</p>
+                    </div>
+                </div>
+                <div class="rgrid" id="typing-result-grid"></div>
+                <div class="cta">
+                    <button class="btn primary" id="typing-retry" type="button">Retry</button>
+                    <button class="btn" id="typing-other" type="button">Try another difficulty</button>
+                    <button class="btn ghost" id="typing-close-results" type="button">Close</button>
+                </div>
+            </section>
+        </div>
+        <div class="modal restart-prompt" id="typing-restart-prompt" hidden>
+            <section class="sheet glass" role="alertdialog" aria-modal="true" aria-labelledby="typing-restart-title">
+                <h2 id="typing-restart-title">Restart?</h2>
+                <p class="sum">Your current run will be lost.</p>
+                <div class="cta">
+                    <button class="btn primary" id="typing-restart-yes" type="button">Yes</button>
+                    <button class="btn" id="typing-restart-no" type="button">No</button>
+                </div>
+            </section>
+        </div>
+    </section>
+</div>
+    <div id="cv-modal" class="cv-modal" role="dialog" aria-modal="true" aria-labelledby="cv-modal-heading" aria-describedby="cv-modal-description" hidden>
+        <div class="cv-modal-backdrop" data-cv-close></div>
+        <section class="cv-modal-dialog">
+            <button class="cv-modal-close" type="button" data-cv-close aria-label="Close CV preview"><i data-lucide="x" aria-hidden="true"></i></button>
+            <div class="cv-modal-preview">
+                <img src="/Images/kyenocv.png" alt="Preview of Kyle Guillano's CV" loading="eager">
+            </div>
+            <a class="cv-modal-download" href="/Images/kyenocv.docx" download="Kyle_Guillano_CV.docx"><i data-lucide="download" aria-hidden="true"></i> Download CV (.docx)</a>
+        </section>
+    </div>
+<div id="inquiry-modal" class="inquiry-modal" hidden>
+    <div class="inquiry-backdrop" data-inquiry-close></div>
+    <section class="inquiry-dialog" role="dialog" aria-modal="true" aria-labelledby="inquiry-heading">
+        <button class="inquiry-close" type="button" data-inquiry-close aria-label="Close project inquiry form"><i data-lucide="x"></i></button>
+        <div class="inquiry-form-panel">
+            <span class="eyebrow">Start a conversation</span>
+            <h2 id="inquiry-heading">Project inquiry</h2>
+            <p class="inquiry-intro">Tell me a little about what you are building, and I’ll get back to you soon.</p>
+            <form id="inquiry-form" action="#inquiry-form" method="POST" data-api-endpoint="">
+                <input type="hidden" name="submission_token" value="">
+                <input type="text" name="_honey" class="inquiry-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <div class="inquiry-fields">
+                    <label>Full Name <input type="text" name="full_name" autocomplete="name" required></label>
+                    <label>Email Address <input type="email" name="email" autocomplete="email" required></label>
+                    <label>Contact Number <input type="tel" name="contact_number" autocomplete="tel" placeholder="Optional"></label>
+                    <label>Company <input type="text" name="company" autocomplete="organization" placeholder="Optional"></label>
+                    <label>Inquiry Type
+                        <select name="inquiry_type" required>
+                            <option value="Quote Request">Quote Request</option>
+                            <option value="New Project">New Project</option>
+                            <option value="General Inquiry">General Inquiry</option>
+                        </select>
+                    </label>
+                    <label class="inquiry-wide">Project Title <input type="text" name="project_title" placeholder="Optional"></label>
+                    <label>Service Category
+                        <select name="service_category" required>
+                            <option value="">Select a category</option>
+                            <option value="Software &amp; Development">Software &amp; Development</option>
+                            <option value="AI &amp; Automation">AI &amp; Automation</option>
+                            <option value="Data &amp; Research">Data &amp; Research</option>
+                            <option value="E-commerce">E-commerce</option>
+                            <option value="Video &amp; Motion Design">Video &amp; Motion Design</option>
+                            <option value="3D &amp; Creative Production">3D &amp; Creative Production</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </label>
+                    <label id="specific-service-label">Specific Service
+                        <select name="specific_service" required disabled>
+                            <option value="">Select a category first</option>
+                        </select>
+                    </label>
+                    <label>Project Budget <input type="text" name="budget" placeholder="Optional"></label>
+                    <label id="custom-service-label" class="inquiry-wide inquiry-custom-service" hidden>Describe Your Service
+                        <input type="text" name="custom_service" placeholder="Tell me what service you are looking for..." disabled>
+                    </label>
+                    <label class="inquiry-wide">Project Timeline <input type="text" name="timeline" placeholder="Optional"></label>
+                    <label class="inquiry-wide">Project Description <textarea name="description" rows="5" required></textarea></label>
+                    <label class="inquiry-wide">Project Requirements <textarea name="requirements" rows="4" placeholder="Optional"></textarea></label>
+                </div>
+                <p class="inquiry-error" role="alert" hidden></p>
+                <button class="button inquiry-next" type="submit">Review inquiry <i data-lucide="arrow-up-right"></i></button>
+            </form>
+        </div>
+        <div class="inquiry-review-panel" hidden>
+            <span class="eyebrow">Almost there</span>
+            <h2>Review inquiry</h2>
+            <dl class="inquiry-review"></dl>
+            <p class="inquiry-error" role="alert" hidden></p>
+            <div class="inquiry-review-actions">
+                <button class="inquiry-secondary" type="button" data-inquiry-edit>Edit details</button>
+                <button class="button inquiry-confirm" type="button" data-inquiry-confirm>Confirm &amp; Send <i data-lucide="arrow-up-right"></i></button>
+            </div>
+        </div>
+        <div class="inquiry-status-panel" hidden>
+            <span class="eyebrow">Thank you</span>
+            <h2>Inquiry received.</h2>
+            <p class="inquiry-status-message"></p>
+            <button class="button" type="button" data-inquiry-close>Close <i data-lucide="x"></i></button>
+        </div>
+    </section>
+</div>
+</body>
+</html>
