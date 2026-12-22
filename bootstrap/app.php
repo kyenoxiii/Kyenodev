@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Middleware\LogInquiryCorsPreflight;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // TEMPORARY: remove after the deployed inquiry preflight is diagnosed.
+        // prepend() places this wrapper before Laravel's default HandleCors middleware.
+        $middleware->prepend(LogInquiryCorsPreflight::class);
         $middleware->trustProxies(at: '*');
         $middleware->validateCsrfTokens(except: ['inquiries']);
     })
